@@ -2,3 +2,4 @@
 notebook
 matplotlib
 nbclient
+h5py

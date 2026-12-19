@@ -8,6 +8,8 @@
 | [TUM RGB-D](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/) | Reproyección en vídeo real con poses de referencia y profundidad registrada | Dos tramos de `fr1/room`, grabada en una oficina. |
 | [Zillow Indoor Dataset (ZInD)](https://github.com/zillow/zind) | Primeras pruebas sencillas de colocación | Se usan seis vistas rectilíneas derivadas del recorrido público de muestra: viviendas reales desocupadas, no el conjunto completo. ZInD es para uso académico no comercial y debe citarse. |
 
+`scripts/evaluar_planos.py nyu` lee directamente [nyu_depth_v2_labeled.mat](http://horatio.cs.nyu.edu/mit/silberman/nyu_depth_v2/nyu_depth_v2_labeled.mat) (2,8 GB), guardado en `data/raw/`; necesita `h5py`.
+
 Para NYU, exportar `rawDepths` a metros como matrices 2D alineadas con RGB y conservar los huecos. Registrar nombre de escena, índice original y partición en el manifiesto. Comprobar visualmente la orientación al leer el fichero MATLAB. Mantener habitaciones separadas entre ajuste y prueba. El modelo métrico se evaluará sin ajustarlo con el mapa de referencia de cada foto. Un modelo relativo alineado con ese mapa solo sirve para una comparación de forma y debe informarse por separado.
 
 Antes de congelar el modelo, documentar los datos de entrenamiento de sus pesos y su posible solapamiento con el conjunto de prueba. Revisar también condiciones de uso y atribución. Guardar capturas y datos pesados en almacenamiento local o compartido con el grupo, con los permisos correspondientes.

@@ -8,6 +8,14 @@ import numpy as np
 DEPTH_MODEL = "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf"
 DEPTH_REVISION = "8078d68a9c75a972131914f6afd0c1723be0da7f"
 
+# Depth Anything's indoor metric weights were fitted on Hypersim (focal 886.81 px at height 768).
+TRAINING_FOCAL_PER_SHORT_SIDE = 886.81 / 768
+
+
+def focal_correction(intrinsics, shape):
+    """Metric depth scales with the focal length: rescale to the photo's camera."""
+    return float(intrinsics[0][0] / min(shape[:2]) / TRAINING_FOCAL_PER_SHORT_SIDE)
+
 
 @lru_cache(maxsize=1)
 def _estimator():

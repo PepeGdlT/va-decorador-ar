@@ -28,12 +28,12 @@ Tópicos candidatos según la sección 6 de *Enunciados de Prácticas* 2026/2027
 | Bloque | Candidatos | Evidencia disponible | Para cerrar |
 | --- | --- | --- | --- |
 | BT1 | BT1a, BT1b, BT1c · 15 % | Versiones, visualizaciones y editor por cursor. | Reservar un manifiesto fuera de la vivienda de desarrollo. |
-| BT2 | BT2a, BT2b, BT2e, BT2f · 20 % | Homografías, rectificación, transferencia entre dos vistas con giro conocido y proyección 3D. | Validar calibración y pose con fotos propias y repetir el registro con traslación. |
+| BT2 | BT2a, BT2b, BT2e, BT2f · 20 % | Homografías, rectificación, transferencia entre dos vistas con giro conocido y proyección 3D. Vertical por punto de fuga y homografías desde planos estimados en una sola foto. | Validar calibración y pose con fotos propias y repetir el registro con traslación. |
 | BT3 | BT3a, BT3d, BT3g · 20 % | Sombra suavizada, regiones de apoyo y comparación de morfología NumPy con OpenCV. | Medir cómo cambia la detección de apoyos sin morfología. |
 | BT4 | BT4a, BT4b, BT4d · 15 % | ORB, correspondencias y traslado de la huella del cuadro. | Ampliar la comparación a otras habitaciones. |
 | BT5 | BT5d, BT5f, BT5h · 15 % | IoU, comparación con una CNN, mapas de probabilidad y umbralización sobre ADE20K. | Ampliar la muestra y medir el tiempo por modelo. |
-| BT6 | BT6a, BT6f · 10 % | SegFormer y profundidad monocular aplicada a apoyos reales. | Medir profundidad y error de altura con RGB-D. |
-| BT7 | BT7a, BT7c, BT7d · 10 % | RANSAC frente al ajuste sin rechazo y sensibilidad del umbral en dos vistas con giro conocido. Se registran coincidencias, inliers, mediana y RMSE en puntos de control. | Repetir con más pares. La prueba con traslación no tiene todavía puntos independientes y no se presenta como validación. |
+| BT6 | BT6a, BT6f · 10 % | SegFormer y profundidad monocular aplicada a apoyos reales. Planos de suelo y pared a partir de profundidad monocular, evaluados en ZInD y NYU Depth V2. | Medir profundidad y error de altura con RGB-D. |
+| BT7 | BT7a, BT7c, BT7d · 10 % | RANSAC frente al ajuste sin rechazo y sensibilidad del umbral en dos vistas con giro conocido. Se registran coincidencias, inliers, mediana y RMSE en puntos de control. Ajuste RANSAC de planos y PnP robusto entre dos vistas. | Repetir con más pares. La prueba con traslación no tiene todavía puntos independientes y no se presenta como validación. |
 
 La selección propuesta suma **105 %**. Según el resumen actual del equipo, el objetivo sería **100 % en evaluación continua** y **120 % en evaluación global**; hay que cotejar estos umbrales con la versión oficial del enunciado y el criterio del profesor antes de presentarlos como requisito.
 
@@ -49,6 +49,7 @@ La selección propuesta suma **105 %**. Según el resumen actual del equipo, el 
 
 - `photo.py` y `photo_study.py` gestionan la segmentación y su evaluación con ADE20K.
 - `panorama.py` prepara las vistas de ZInD y traduce sus anotaciones al sistema de cámara.
+- `planes.py` y `photo_room.py` estiman suelo y paredes de una sola foto ([método y resultados](PLANOS_POR_VISION.md)).
 - `rectification.py` define la geometría de los planos y la colocación con perspectiva.
 - `placement.py` comparte composición y medidas de encaje. `composition.py` conserva las piezas y `editor_web.py` conecta el editor del notebook con la colocación.
 - `geometry.py`: cámara, proyección, error y estimación de pose.

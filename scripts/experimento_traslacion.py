@@ -10,6 +10,9 @@ calcula con esa pose (referencia geométrica) y se compara con tres estimaciones
   4. sift_pose_plano:     SIFT + matriz esencial (RANSAC) -> R, t; escala con la geometría
                           de la habitación vista en A; homografía inducida por la pared
                           H = K (R + t n^T / d) K^-1
+  5. pnp_profundidad: profundidad monocular en A (corregida por la focal) + SIFT + PnP con
+                      RANSAC -> R, t métricos; el cuadro se apoya en el plano estimado de la
+                      pared. No usa la geometría anotada de ninguna de las dos vistas.
 
 Uso (desde la raíz del repo):
     python scripts/experimento_traslacion.py --masks segformer   # con la red del proyecto
@@ -31,10 +34,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from decorador_ar.depth import estimate_depth, focal_correction  # noqa: E402
 from decorador_ar.image_io import read_image  # noqa: E402
 from decorador_ar.panorama import (EXTRA_VIEWS, FURNITURE_VIEWS, SUPPORT_VIEWS,  # noqa: E402
                                    ZIND_VIEWS, ZindLayout, prepare_zind_sample, view_camera)
 from decorador_ar.placement import composite, default_asset  # noqa: E402
+from decorador_ar.planes import fit_plane, pixel_rays  # noqa: E402
 from decorador_ar.rectification import project  # noqa: E402
 
 # Pares de vistas tomadas desde dos posiciones distintas de la misma habitación.
@@ -212,6 +217,43 @@ def pose_plane_homography(a, b, wall, wall_mask_a, floor_mask_a):
     return H, len(matches), int(good.sum())
 
 
+def pnp_depth(a, b, depth, quad_a):
+    """Metric pose from A's monocular depth, then move the picture through its wall plane."""
+    sift = cv.SIFT_create(nfeatures=4000)
+    ka, da = sift.detectAndCompute(cv.cvtColor(a.image, cv.COLOR_BGR2GRAY), None)
+    kb, db = sift.detectAndCompute(cv.cvtColor(b.image, cv.COLOR_BGR2GRAY), None)
+    if da is None or db is None:
+        return None, 0, 0
+    matches = [p[0] for p in cv.BFMatcher(cv.NORM_L2).knnMatch(da, db, k=2)
+               if len(p) == 2 and p[0].distance < .8 * p[1].distance]
+    if len(matches) < 6:
+        return None, len(matches), 0
+    pa = np.float64([ka[m.queryIdx].pt for m in matches])
+    pb = np.float64([kb[m.trainIdx].pt for m in matches])
+    x, y = np.rint(pa).astype(int).T
+    points = pixel_rays(pa, a.K) * depth[y, x, None]
+    cv.setRNGSeed(42)
+    ok, rvec, tvec, inliers = cv.solvePnPRansac(points, pb, a.K, None, reprojectionError=6.,
+                                                iterationsCount=2000, flags=cv.SOLVEPNP_EPNP)
+    count = 0 if inliers is None else len(inliers)
+    if not ok or count < 6:
+        return None, len(matches), count
+    # Plane of the depth under the picture: that is where the picture hangs.
+    region = cv.fillConvexPoly(np.zeros(depth.shape, np.uint8), np.int32(quad_a), 1)
+    v, u = np.nonzero(region)
+    wall = pixel_rays(np.column_stack((u, v)), a.K) * depth[v, u, None]
+    normal, offset = fit_plane(wall)
+    rays = pixel_rays(quad_a, a.K)
+    corners = rays * (-offset / (rays @ normal))[:, None]
+    moved = corners @ cv.Rodrigues(rvec)[0].T + tvec.ravel()
+    if np.any(moved[:, 2] <= .05):
+        return None, len(matches), count
+    projected = moved @ b.K.T
+    H = cv.getPerspectiveTransform(np.float32(quad_a),
+                                   np.float32(projected[:, :2] / projected[:, 2:]))
+    return H, len(matches), count
+
+
 def visible_wall_polygon(wall, view):
     corners = np.array([[0, 0], [wall.width, 0], [wall.width, wall.height], [0, wall.height]])
     # Recorte en el plano de la pared antes de proyectar, para evitar el horizonte.
@@ -270,13 +312,15 @@ def main():
         estimates["orb_pared"] = (Hw, mw, iw)
         _, floor_a = masks(a)
         estimates["sift_pose_plano"] = pose_plane_homography(a, b, wall, wall_a, floor_a)
+        depth_a = estimate_depth(a.image) * focal_correction(a.K, a.image.shape)
+        estimates["pnp_profundidad"] = pnp_depth(a, b, depth_a, quad_a)
         fig, axes = plt.subplots(1, 2, figsize=(14, 5), layout="constrained")
         shown_a = a.image.copy()
         composite(shown_a, art, quad_a.astype(np.float32), np.ones(SIZE[::-1], bool), "wall")
         axes[0].imshow(shown_a[:, :, ::-1]); axes[0].set_title(f"{name_a}: cuadro colocado")
         axes[1].imshow(b.image[:, :, ::-1]); axes[1].set_title(f"{name_b}: otra posición (~{baseline:.2f} alt. cámara)")
         axes[1].plot(*quad_b[[0, 1, 2, 3, 0]].T, "c-", lw=3, label="referencia (pose ZInD)")
-        styles = {"giro_sin_traslacion": "r:", "orb_global": "m--", "orb_pared": "y-", "sift_pose_plano": "g-"}
+        styles = {"giro_sin_traslacion": "r:", "orb_global": "m--", "orb_pared": "y-", "sift_pose_plano": "g-", "pnp_profundidad": "b-"}
         for method, (H, m, i) in estimates.items():
             err = None
             if H is not None:

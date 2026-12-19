@@ -29,6 +29,10 @@ En el desplegable junto a ▶ están las configuraciones numeradas. Cada ejecuci
 
 Las configuraciones 02 y 03 requieren `data/raw/ADEChallengeData2016.zip` ([descarga y notas](data/README.md)). Para usar el editor interactivo, ejecuta el notebook principal abierto en PyCharm.
 
+## Geometría a partir de la propia foto
+
+Suelo y paredes pueden estimarse sin anotaciones: punto de fuga, profundidad monocular corregida por la focal, RANSAC y, opcionalmente, un ArUco para la escala. Las fotos de `data/own` aparecen así en el editor de `scripts/prova_editor.py`. Método, resultados y límites en [docs/PLANOS_POR_VISION.md](docs/PLANOS_POR_VISION.md).
+
 ## Empezar con fotos reales
 
 Abre [Decorador_AR.ipynb](notebooks/Decorador_AR.ipynb) con el kernel de `.venv`. El editor ofrece veinte vistas reales de ZInD. El cuaderno enseña seis diseños iniciales, los apoyos de cocina y una galería de las vistas nuevas. La primera ejecución prepara las vistas. El notebook de diagnóstico conserva el ensayo de ADE20K.

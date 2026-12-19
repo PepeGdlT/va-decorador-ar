@@ -15,7 +15,13 @@ La propuesta inicial incluía vídeo y cámara en movimiento. El prototipo que p
 5. **Editor y exportación.** Añade y elimina una pieza, y guarda un PNG. Abre el PNG exportado para demostrar que el resultado no depende solo de la vista del editor.
 6. **Evidencia.** Enseña IoU ADE20K y el experimento ORB/RANSAC con giro conocido; usa la tabla de sensibilidad RANSAC recién generada. Distingue siempre los resultados medidos de las limitaciones.
 
+## Geometría por visión
+
+Enseña la sección 9 del notebook y las tablas de [PLANOS_POR_VISION.md](PLANOS_POR_VISION.md): la foto sin anotaciones, los planos estimados y el efecto de la focal y del punto de fuga. Di también dónde falla: dos puntos de vista con paredes lisas y distancia a paredes en NYU.
+
 ## Evidencia y límites
+
+- La demo principal usa la geometría anotada de ZInD; la estimada a partir de la foto se muestra aparte.
 
 - ADE20K: IoU de pared y suelo frente a anotaciones; la muestra es pequeña y no equivale a evaluación general.
 - Registro: ORB y homografía RANSAC entre dos vistas generadas con giro conocido. Los puntos de control provienen de la geometría conocida; no son una prueba de traslación.
