@@ -1,0 +1,112 @@
+DECORADOR AR PARA INTERIORES - INSTALACIÓN Y EJECUCIÓN
+Visión Artificial, Universidad de Murcia, curso 2026/2027
+José Galván de la Torre, David Llanes López, Andrea Dall'Ara
+
+1. REQUISITOS
+-------------
+- Windows 10/11, Linux o macOS.
+- Python 3.10 a 3.13 (probado con 3.13 en Windows).
+- Unos 4 GB libres para el entorno y los modelos, más los datos opcionales.
+- Conexión a Internet en la primera ejecución: se descargan la muestra de ZInD
+  (GitHub) y los pesos de SegFormer B0 y Depth Anything V2 (Hugging Face).
+- No hace falta GPU. Todo funciona en CPU.
+
+2. INSTALACIÓN RÁPIDA EN WINDOWS
+--------------------------------
+Doble clic en PREPARA_EXPO_AUTO.bat, en la raíz del proyecto.
+El script:
+  - crea el entorno virtual (en D:\va-decorador-ar-cache si existe D:,
+    si no en la carpeta .cache-local del proyecto);
+  - instala requirements-pycharm.txt;
+  - ejecuta las pruebas, el notebook completo y el experimento de traslación;
+  - descarga ADE20K (unos 920 MB) para el estudio de segmentación.
+Los resultados quedan en results\ y los registros en results\_prep_logs\.
+
+3. INSTALACIÓN MANUAL
+---------------------
+Desde la raíz del proyecto.
+
+Windows (PowerShell):
+  python -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements-pycharm.txt
+
+Linux / macOS:
+  python3 -m venv .venv
+  .venv/bin/python -m pip install -r requirements-pycharm.txt
+
+Ficheros de dependencias:
+  requirements.txt          núcleo geométrico (NumPy, OpenCV)
+  requirements-photo.txt    + PyTorch, Transformers y Pillow (segmentación y profundidad)
+  requirements-pycharm.txt  + Jupyter, Matplotlib, nbclient y h5py (todo lo anterior)
+
+4. COMPROBAR LA INSTALACIÓN
+---------------------------
+Windows:
+  $env:PYTHONPATH = 'src'
+  .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Linux / macOS:
+  PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+Deben pasar las 20 pruebas.
+
+5. EJECUTAR
+-----------
+(En Windows, con .\.venv\Scripts\python.exe; en Linux/macOS, con .venv/bin/python.
+ Para los scripts, PYTHONPATH=src como en el punto 4.)
+
+Notebook principal (todos los experimentos y figuras):
+  python run_pycharm.py notebook
+  Guarda una copia ejecutada en results/pycharm-notebook-*/decorador-ejecutado.ipynb.
+  También se puede abrir notebooks/Decorador_AR.ipynb en PyCharm o Jupyter
+  y ejecutar todas las celdas.
+
+Editor interactivo (colocar cuadros, alfombras y muebles y guardar PNG):
+  - En el notebook: sección 8, "Componer una habitación".
+  - Fuera del notebook: PROVA_EDITOR.bat (Windows, usa el entorno creado por
+    PREPARA_EXPO_AUTO.bat) o
+      python scripts/prova_editor.py [--calibracion camara.npz] [--lado-marcador 0.20]
+    Imprime una dirección local; ábrela en el navegador.
+    Los PNG se guardan en results/editor-prueba/.
+
+Planos estimados desde una sola foto:
+  python scripts/evaluar_planos.py zind           # 20 vistas de ZInD
+  python scripts/evaluar_planos.py nyu --count 60  # NYU Depth V2 (ver punto 6)
+  python scripts/evaluar_planos.py own             # fotos propias de data/own
+
+Dos posiciones de cámara:
+  python scripts/experimento_traslacion.py --masks segformer
+
+Estudio de segmentación en ADE20K (9 fotos):
+  python run_pycharm.py study
+
+Otros (configuraciones de PyCharm en .run/):
+  python run_pycharm.py photo     # foto guiada de ADE20K
+  python run_pycharm.py demo      # demo AR sintética
+  python run_pycharm.py marker    # marcador ArUco imprimible
+
+6. DATOS
+--------
+Se descargan solos:
+  - Muestra de ZInD -> data/raw/zind-sample y data/processed/zind-rectified.
+  - Pesos de SegFormer B0 y Depth Anything V2 -> caché de Hugging Face.
+
+Hay que descargarlos a mano y dejarlos en data/raw/ (ver data/README.md):
+  - ADE20K:       ADEChallengeData2016.zip  (unos 920 MB)
+                  https://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip
+  - NYU Depth V2: nyu_depth_v2_labeled.mat  (2,8 GB)
+                  http://horatio.cs.nyu.edu/mit/silberman/nyu_depth_v2/nyu_depth_v2_labeled.mat
+  - Fotos propias (opcional): ficheros .jpg en data/own/. La focal se lee del EXIF.
+
+Sin ADE20K ni NYU el notebook se ejecuta igualmente y omite esas evaluaciones.
+
+7. RESULTADOS
+-------------
+Cada ejecución crea su propia carpeta dentro de results/ e imprime su ruta.
+Datos, modelos y resultados no están en el repositorio.
+
+8. PROBLEMAS FRECUENTES
+-----------------------
+- "No module named decorador_ar": falta PYTHONPATH=src.
+- La primera ejecución tarda varios minutos: descarga los modelos.
+- El editor no carga en PyCharm: abre en el navegador la dirección que imprime la celda.
+- "Falta ...ADEChallengeData2016.zip" o "...nyu_depth_v2_labeled.mat": ver punto 6.
+- Para cambiar dónde se guardan los modelos, define HF_HOME antes de ejecutar.
