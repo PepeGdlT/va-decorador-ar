@@ -106,6 +106,8 @@ class EditorSession:
             if (surface == "floor" and name in MODELS and
                     possible_collision(scene, pending[1], name, scale, composition.occluders)):
                 warning = "Posible choque con un objeto de la foto. Revisa la posición."
+            elif surface == "floor" and name in MODELS and composition.covers_opening(pending[1]):
+                warning = "La pieza tapa una ventana, una puerta o una pantalla de la foto."
             composition.items.append(pending)
         if action in {"add", "remove", "occlusion"}:
             for key in ((room, False), (room, True)):

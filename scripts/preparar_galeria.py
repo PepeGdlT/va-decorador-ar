@@ -15,7 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
-from decorador_ar.gallery import PHOTOS, prepare_photo
+from decorador_ar.gallery import PHOTOS, add_openings, prepare_photo
 from decorador_ar.image_io import read_image
 from decorador_ar.photo import Segmenter
 
@@ -71,6 +71,11 @@ def main():
             if not target.exists() or not has_scale(target):
                 segmenter = segmenter or Segmenter()
                 prepare_photo(read_image(source), segmenter, target)
+            with np.load(target) as data:
+                complete = "openings" in data
+            if not complete:
+                segmenter = segmenter or Segmenter()
+                add_openings(read_image(source), segmenter, target)
             print(name, pid, flush=True)
         except (ValueError, OSError) as exc:
             print(name, exc, flush=True)

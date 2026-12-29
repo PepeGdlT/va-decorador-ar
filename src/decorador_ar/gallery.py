@@ -73,6 +73,8 @@ def load_gallery(root):
             masks["support"] = (
                 cv.resize(data["support"], (w, h), interpolation=cv.INTER_NEAREST) > 0
             )
+            if "openings" in data:
+                masks["openings"] = cv.resize(data["openings"], (w, h), interpolation=cv.INTER_NEAREST) > 0
             depth = cv.resize(data["depth"], (w, h))
             k = data["k"]
             planes = data["planes"]
@@ -103,6 +105,15 @@ def load_gallery(root):
     return scenes
 
 
+def add_openings(image, segmenter, cache):
+    """Complete a photo processed before windows, doors and screens were kept."""
+    small = cv.resize(image, None, fx=.5, fy=.5, interpolation=cv.INTER_AREA)
+    with np.load(cache) as stored:
+        data = dict(stored)
+    masks = segmenter.predict(small, supports=True)
+    np.savez_compressed(cache, **data, openings=np.uint8(masks["openings"]))
+
+
 def prepare_photo(image, segmenter, cache):
     from .depth import estimate_depth, focal_correction
 
@@ -131,6 +142,7 @@ def prepare_photo(image, segmenter, cache):
         wall=np.uint8(wall),
         floor=np.uint8(floor),
         support=np.uint8(masks["support"]),
+        openings=np.uint8(masks["openings"]),
         depth=np.float32(depth / room.camera_height),
         camera_height=room.camera_height,
         k=k,

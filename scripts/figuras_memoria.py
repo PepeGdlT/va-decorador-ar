@@ -329,8 +329,8 @@ def place(composition, model, wish, angle=None):
 
 
 def oclusion():
-    cases = (("sofa", "Palacete", "estanteria_nogal", (.27, .60), None, dict(x=.30, y=.55, zoom=1.45)),
-             ("chimenea", "Chimenea", "estanteria_nogal", (.608, .629), None, dict(x=.62, y=.6, zoom=1.5)))
+    cases = (("sofa", "Palacete", "estanteria_nogal", (.29, .609), None, dict(x=.30, y=.50, zoom=1.45)),
+             ("lampara", "Salón moderno", "lampara_tripode", (.345, .520), 0., dict(x=.40, y=.50, zoom=1.45)))
     for label, room, model, wish, angle, window in cases:
         composition = Composition(gallery()[room])
         composition.hide_behind_objects()
@@ -359,7 +359,7 @@ def capas():
 
 def salas():
     for room, layout in LAYOUTS.items():
-        plain = {"Luz natural": "luz", "Ático": "atico"}.get(room, room.lower())
+        plain = {"Luz natural": "luz", "Ático": "atico", "Galería": "galeria"}.get(room, room.lower())
         zoom = 1.2 if room == "Estudio" else 1.
         image = decorate(gallery()[room], layout).render()
         save(f"sala_{plain}", image, width=1100, ratio=3 / 2, x=.42 if zoom > 1 else .5, zoom=zoom)

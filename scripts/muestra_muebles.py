@@ -9,54 +9,70 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from decorador_ar.composition import Composition  # noqa: E402
-from decorador_ar.free_space import free_centers  # noqa: E402
 from decorador_ar.gallery import load_gallery  # noqa: E402
 from decorador_ar.image_io import write_image  # noqa: E402
-from decorador_ar.wall_snap import against_wall  # noqa: E402
 
-# Habitación: (mueble, punto deseado en fracción de la foto, giro respecto a la pared de referencia).
-# Sin giro, el mueble se arrima a la pared más cercana.
+# The first piece goes against the wall next to the wish, a fraction of the photograph. The rest are
+# placed from it as (piece, metres to its left, metres in front, direction). The direction is
+# "igual" (parallel to the first piece), "pared" (against the nearest wall) or "centro" (looks at
+# the point 1.2 m in front of the first piece). Left and right as seen when looking at it.
 LAYOUTS = {
-    "Ventanal": (("sofa_mostaza", (.40, .66), None), ("mesa_centro_redonda", (.42, .82), -90),
-                 ("lampara_tripode", (.22, .70), 0), ("sillon_madera", (.72, .82), -20)),
-    "Marfil": (("sofa_azul", (.50, .67), None), ("mesa_centro", (.50, .86), 90),
-               ("sillon_madera", (.22, .84), 40)),
-    "Luz natural": (("aparador_nordico", (.38, .70), None), ("sillon_petroleo", (.72, .82), -45),
-                    ("lampara_tripode", (.58, .70), 0)),
-    "Ático": (("sofa_cuero", (.27, .72), None), ("mesa_centro_redonda", (.36, .86), 90),
-              ("estanteria_blanca", (.82, .74), None)),
-    "Roble": (("sofa_gris", (.66, .68), None), ("mesa_centro", (.52, .82), 0),
-              ("lampara_tripode", (.44, .64), 0)),
-    "Estudio": (("sofa_cuero", (.80, .76), None), ("mesa_centro", (.50, .84), 0),
-                ("lampara_tripode", (.60, .74), 0)),
+    "Ventanal": (("sofa_mostaza", (.40, .66)), ("mesa_centro_redonda", 0, 1.15, "igual"),
+                 ("sillon_madera", 1.55, 1.25, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
+    "Marfil": (("sofa_azul", (.50, .67)), ("mesa_centro", 0, 1.25, "igual"),
+               ("sillon_madera", 1.55, 1.35, "centro")),
+    "Luz natural": (("sofa_gris", (.75, .75)), ("mesa_centro_redonda", 0, 1.15, "igual"),
+                    ("sillon_petroleo", 1.55, 1.2, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
+    "Ático": (("sofa_cuero", (.66, .70)), ("mesa_centro_redonda", 0, 1.2, "igual"),
+              ("lampara_tripode", 1.45, -.10, "igual"), ("estanteria_blanca", -1.9, 0, "pared")),
+    "Roble": (("sofa_gris", (.66, .66)), ("mesa_centro", 0, 1.2, "igual"),
+              ("lampara_tripode", -1.35, -.10, "igual")),
+    "Galería": (("sofa_azul", (.25, .75)), ("mesa_centro", 0, 1.2, "igual")),
 }
+
+
+def beside(scene, layer, left, front):
+    """Point of the photograph at some metres from a piece, and the turns to align with it or to face its table."""
+    _, floor = scene.reference_planes
+    k = scene.intrinsics
+    normal = np.cross(*(np.linalg.solve(k, floor.to_image[:, i]) for i in (0, 1)))
+    origin = np.linalg.solve(k, floor.to_image[:, 2])
+    rays = np.linalg.solve(k, np.column_stack((layer.footprint, np.ones(4))).T).T
+    corners = rays * (normal @ origin / (rays @ normal))[:, None]
+    right = corners[1] - corners[0]
+    right /= np.linalg.norm(right)
+    ahead = corners[0] - corners[3]
+    ahead /= np.linalg.norm(ahead)
+    unit = scene.camera_height_m
+    centre = corners.mean(axis=0)
+    point = centre + (-left * right + front * ahead) / unit
+    look = centre + 1.2 * ahead / unit - point
+    x, up = np.linalg.solve(k, floor.to_image[:, 0]), np.cross(ahead, right)
+    x /= np.linalg.norm(x)
+    y = np.cross(up, x)
+
+    def turn(facing):
+        side = np.cross(up, facing)
+        return float(np.degrees(np.arctan2(side @ y, side @ x)))
+
+    pixel = k @ point
+    return tuple(map(float, pixel[:2] / pixel[2])), turn(ahead), turn(look)
 
 
 def decorate(scene, layout):
     composition = Composition(scene)
-    for name, wish, angle in layout:
-        if angle is None:
-            point = np.array(wish) * scene.image.shape[1::-1]
-            try:
-                point, turn = against_wall(scene, name, point)
-                composition.add("floor", name, point, angle=turn)
-            except ValueError as error:
-                print(f"  {name}: {error}", flush=True)
-            continue
-        mask = free_centers(scene, composition.items, name, 1., angle)
-        y, x = np.nonzero(mask)
-        if not len(x):
-            print(f"  {name}: no cabe", flush=True)
-            continue
-        target = np.array(wish) * scene.image.shape[1::-1]
-        for i in np.argsort(np.hypot(x - target[0], y - target[1]))[::200][:20]:
-            try:
-                composition.add("floor", name, (int(x[i]), int(y[i])), angle=angle)
-                break
-            except ValueError as error:
-                reason = error
-        else:
-            print(f"  {name}: {reason}", flush=True)
+    composition.hide_behind_objects()
+    (name, wish), *others = layout
+    first = composition.prepare_near(name, tuple(np.array(wish) * scene.image.shape[1::-1]), snap=True)
+    composition.items.append(first)
+    for name, left, front, direction in others:
+        point, parallel, centre = beside(scene, first[1], left, front)
+        try:
+            composition.items.append(composition.prepare_near(
+                name, point, angle=centre if direction == "centro" else parallel,
+                snap=direction == "pared"))
+        except ValueError as error:
+            print(f"  {name}: {error}", flush=True)
     return composition
 
 

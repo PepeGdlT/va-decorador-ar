@@ -124,6 +124,28 @@ class ProductsTest(unittest.TestCase):
         rotation = cv.Rodrigues(editor.rooms["a"].items[0][1].pose.rotation)[0]
         self.assertAlmostEqual(rotation[2, 1], 1., places=5)
 
+    def test_snapping_leaves_openings_in_sight(self):
+        scene = room()
+        scene.masks["floor"][0][217:] = True
+        click = 240, 224
+        composition = Composition(scene)
+        _, blocked = composition.prepare_near("estanteria_nogal", click, snap=True)
+        self.assertFalse(composition.covers_opening(blocked))
+        window = np.zeros((360, 480), bool)
+        window[140:200, 235:245] = True
+        scene.masks["openings"] = window
+        self.assertTrue(composition.covers_opening(blocked))
+        _, moved = composition.prepare_near("estanteria_nogal", click, snap=True)
+        self.assertFalse(composition.covers_opening(moved))
+        # With no better place nearby the piece still goes where it was asked.
+        window[:] = True
+        _, layer = composition.prepare_near("estanteria_nogal", click, snap=True)
+        np.testing.assert_allclose(layer.footprint, blocked.footprint)
+        editor = EditorSession({"a": scene}, ".")
+        state = editor.dispatch("add", {"room": "a", "surface": "floor", "piece": "estanteria_nogal",
+                                        "point": list(click), "scale": 1, "angle": 0, "snap": True})
+        self.assertIn("ventana", state["warning"])
+
     def test_editor_keeps_real_products_at_real_size(self):
         editor = EditorSession({"a": room()}, ".")
         data = {"room": "a", "surface": "floor", "piece": "sofa_gris", "point": [240, 290],

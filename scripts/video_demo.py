@@ -15,10 +15,10 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition  # noqa: E402
-from decorador_ar.free_space import free_centers, paint_centers  # noqa: E402
+from decorador_ar.free_space import paint_centers  # noqa: E402
 from decorador_ar.gallery import load_gallery  # noqa: E402
 from decorador_ar.wall_snap import against_wall  # noqa: E402
-from scripts.muestra_muebles import LAYOUTS, decorate  # noqa: E402
+from scripts.muestra_muebles import LAYOUTS, beside, decorate  # noqa: E402
 
 WIDTH, HEIGHT, PHOTO, FPS = 1280, 720, 610, 12
 
@@ -64,18 +64,19 @@ def nearest(mask, x, y):
 
 def free_space():
     scene = load_gallery(ROOT)["Ventanal"]
-    h, w = scene.image.shape[:2]
-    composition = Composition(scene)
-    title = "Espacio libre para un sofá de 203 cm"
-    mask = free_centers(scene, [], "sofa_mostaza", 1., -90)
-    green = paint_centers(scene.image, mask)
-    yield from [page(scene.image, title, "Foto original")] * FPS
-    yield from [page(green, title, "En verde, los centros donde cabe la base completa")] * (2 * FPS)
-    ys, xs = np.nonzero(mask)
-    for t in swing(8 * FPS):
-        point = nearest(mask, xs.min() + t * np.ptp(xs), np.median(ys))
+    w = scene.image.shape[1]
+    composition = decorate(scene, LAYOUTS["Ventanal"][:1])
+    title = "Espacio libre para una mesa de centro"
+    _, _, angle = beside(scene, composition.items[0][1], 0, 1.2)
+    mask = composition.free_centers("mesa_centro_redonda", 1., angle)
+    base = composition.render()
+    yield from [page(base, title, "El sofá ya colocado resta espacio disponible")] * int(1.5 * FPS)
+    yield from [page(paint_centers(base, mask), title,
+                     "En verde, los centros donde cabe la base completa")] * (2 * FPS)
+    for t in swing(7 * FPS):
+        point, angle, _ = beside(scene, composition.items[0][1], .5 - t, 1.05 + .5 * t)
         try:
-            shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=-90))
+            shown = composition.render(composition.prepare("floor", "mesa_centro_redonda", point, angle=angle))
         except ValueError:
             continue
         yield page(shown, title, "La perspectiva y el tamaño cambian con la posición",
@@ -84,33 +85,37 @@ def free_space():
 
 def turn():
     scene = load_gallery(ROOT)["Luz natural"]
-    h, w = scene.image.shape[:2]
-    composition = Composition(scene)
-    point = nearest(free_centers(scene, [], "sillon_petroleo", 1., 45), .55 * w, .82 * h)
-    for angle in np.linspace(-180, 180, 8 * FPS):
+    composition = decorate(scene, LAYOUTS["Luz natural"][:2])
+    point, _, facing = beside(scene, composition.items[0][1], 1.55, 1.2)
+    _, armchair = composition.prepare_near("sillon_petroleo", point, angle=facing)
+    pixel = scene.intrinsics @ armchair.pose.translation.ravel()
+    point = tuple(map(float, pixel[:2] / pixel[2]))
+    for t in np.r_[swing(10 * FPS)[:5 * FPS], np.ones(2 * FPS)]:
+        angle = facing + 70 * (1 - t)
         try:
-            layer = composition.prepare("floor", "sillon_petroleo", point, angle=float(angle))
+            _, layer = composition.prepare("floor", "sillon_petroleo", point, angle=angle)
         except ValueError:
             continue
-        yield page(composition.render(layer), "Giro sobre el suelo",
-                   "Malla con textura dibujada con un rasterizador propio en NumPy",
-                   ("Giro", (angle + 180) / 360, f"{angle:.0f}°"))
+        yield page(composition.render(("", layer)), "Giro sobre el suelo",
+                   "El sillón gira hasta mirar a la mesa",
+                   ("Giro", t, f"{70 * t:.0f}°"))
 
 
 def height():
-    scene = load_gallery(ROOT)["Estudio"]
+    scene = load_gallery(ROOT)["Marfil"]
     h, w = scene.image.shape[:2]
     estimated = scene.camera_height_m
-    point = nearest(free_centers(scene, [], "sofa_gris", 1., 0), .42 * w, .74 * h)
-    for t in swing(8 * FPS):
-        scene.camera_height_m = 1.1 + .8 * t
+    for t in swing(7 * FPS):
+        scene.camera_height_m = 1.2 + .7 * t
         composition = Composition(scene)
+        composition.hide_behind_objects()
         try:
-            shown = composition.render(composition.prepare("floor", "sofa_gris", point))
+            point, angle = against_wall(scene, "sofa_azul", (.66 * w, .67 * h), 1., composition.floor)
+            shown = composition.render(composition.prepare("floor", "sofa_azul", point, angle=angle))
         except ValueError:
             continue
         yield page(shown, "La altura de la cámara fija la escala",
-                   f"El mismo sofá de 204 cm. Altura estimada en esta foto: {estimated:.2f} m",
+                   f"El mismo sofá de 199 cm. Altura estimada en esta foto: {estimated:.2f} m",
                    ("Altura", t, f"{scene.camera_height_m:.2f} m"))
 
 
@@ -122,14 +127,16 @@ def pointer(image, x, y):
 
 
 def wall():
-    scene = load_gallery(ROOT)["Luz natural"]
+    scene = load_gallery(ROOT)["Ático"]
     h, w = scene.image.shape[:2]
     composition = Composition(scene)
     composition.hide_behind_objects()
-    crooked = composition.render(composition.prepare("floor", "sofa_mostaza", (.47 * w, .79 * h), angle=14))
+    _, angle = against_wall(scene, "sofa_mostaza", (.62 * w, .72 * h), 1., composition.floor)
+    crooked = composition.render(composition.prepare("floor", "sofa_mostaza", (.58 * w, .78 * h),
+                                                     angle=angle + 16))
     yield from [page(crooked, "Colocación manual", "El sofá queda girado y separado de la pared")] * (2 * FPS)
-    for t in swing(10 * FPS):
-        x, y = (.18 + .74 * t) * w, .7 * h
+    for t in swing(8 * FPS):
+        x, y = (.46 + .32 * t) * w, .72 * h
         try:
             point, angle = against_wall(scene, "sofa_mostaza", (x, y), 1., composition.floor)
             shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=angle))
@@ -150,40 +157,40 @@ def hidden_and_not(composition, layer):
 
 
 def occlusion():
-    scene = load_gallery(ROOT)["Palacete"]
+    scene = load_gallery(ROOT)["Salón moderno"]
     h, w = scene.image.shape[:2]
     composition = Composition(scene)
     composition.hide_behind_objects()
-    window = np.s_[int(.06 * h):, :int(.68 * w)]
-    for t in swing(9 * FPS):
+    window = np.s_[int(.10 * h):int(.88 * h), int(.12 * w):int(.72 * w)]
+    for t in swing(8 * FPS):
         try:
-            layer = composition.prepare("floor", "estanteria_nogal", ((.36 + .08 * t) * w, .64 * h), angle=90)
+            layer = composition.prepare("floor", "lampara_tripode", ((.325 + .08 * t) * w, .52 * h))
         except ValueError:
             continue
         before, after = (image[window] for image in hidden_and_not(composition, layer))
         after[:, :4] = 255
         yield page(np.hstack((before, after)), "Muebles detrás de objetos reales",
-                   "Izquierda, dibujado encima. Derecha, oculto por el sofá de la foto",
+                   "Izquierda, dibujada encima. Derecha, oculta por el sofá de la foto",
                    ("Posición", t, f"{100 * t:.0f} %"))
 
 
 def behind():
-    scene = load_gallery(ROOT)["Chimenea"]
+    scene = load_gallery(ROOT)["Palacete"]
     h, w = scene.image.shape[:2]
     composition = Composition(scene)
     composition.hide_behind_objects()
-    _, layer = composition.prepare_near("estanteria_nogal", (.608 * w, .629 * h), snap=True)
-    before, after = hidden_and_not(composition, ("", layer))
+    layer = composition.prepare_near("estanteria_nogal", (.29 * w, .609 * h), snap=True)
+    before, after = hidden_and_not(composition, layer)
     title = "Muebles detrás de objetos reales"
     yield from [page(scene.image, title, "Foto original")] * int(1.5 * FPS)
     yield from [page(before, title, "Sin comparar profundidades, la estantería flota delante")] * (2 * FPS)
     for t in np.r_[np.linspace(0, 1, 2 * FPS), np.ones(2 * FPS)]:
-        edge = int((.55 + .2 * t) * w)
+        edge = int((.22 + .2 * t) * w)
         shown = before.copy()
         shown[:, :edge] = after[:, :edge]
         if t < 1:
             shown[:, edge - 2:edge + 2] = 255
-        yield page(shown, title, "Al compararlas, el sofá tapa la parte que queda detrás")
+        yield page(shown, title, "Al compararlas, queda junto a la pared y detrás del sofá")
 
 
 def depth_cut():
@@ -219,7 +226,7 @@ def rooms_a():
 
 
 def rooms_b():
-    yield from rooms(("Ático", "Ventanal"))
+    yield from rooms(("Ático", "Roble", "Ventanal"))
 
 
 PARTS = (depth_cut, free_space, wall, occlusion, behind, turn, height, rooms_a, rooms_b)

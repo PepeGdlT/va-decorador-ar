@@ -16,6 +16,8 @@ from .supported_objects import ACCESSORIES, mark_support, prepare_accessory
 
 MAX_HIDDEN = .65  # share of a piece that real objects may cover
 
+MAX_COVERED = .06  # share of a piece against the wall that may overlap a window, door or screen
+
 CHOICES = {
     "wall": tuple((name.capitalize(), name) for name in ART),
     "floor": (*((product_label(name), name) for name in CATALOG),
@@ -107,15 +109,21 @@ class Composition:
         return f"{label} · {name.replace('_', ' ')}", layer
 
     def prepare_near(self, name, anchor, *, scale=1., angle=0., snap=False):
-        """Furniture at the valid position closest to the anchor, up to 80 cm away."""
+        """Furniture at the valid position closest to the anchor, up to 80 cm away.
+
+        Against a wall, positions that leave windows, doors and screens in sight go first.
+        """
         def attempt(point):
             turn = angle
             if snap:
                 point, turn = against_wall(self.scene, name, point, scale, self.floor)
             return self.prepare("floor", name, point, scale=scale, angle=turn)
 
+        found = reason = None
         try:
-            return attempt(anchor)
+            found = attempt(anchor)
+            if not snap or not self.covers_opening(found[1]):
+                return found
         except ValueError as error:
             reason = error
         _, floor = self.scene.reference_planes
@@ -132,10 +140,38 @@ class Composition:
                 if not (0 <= pixel[0] < width and 0 <= pixel[1] < height):
                     continue
                 try:
-                    return attempt(tuple(map(float, pixel)))
+                    candidate = attempt(tuple(map(float, pixel)))
                 except ValueError:
                     continue
-        raise reason
+                if not snap or not self.covers_opening(candidate[1]):
+                    return candidate
+                found = found or candidate
+        if found is None:
+            raise reason
+        return found
+
+    def covers_opening(self, layer):
+        """Whether the piece hides a window, a door or a screen of the photograph."""
+        openings = self.scene.masks.get("openings")
+        if openings is None or not openings.any():
+            return False
+        drawn, hidden = self._silhouette(layer)
+        shown = drawn & ~hidden
+        return np.count_nonzero(shown & openings) > MAX_COVERED * np.count_nonzero(drawn)
+
+    def _silhouette(self, layer):
+        """Outline of the bounding box of a piece, and the part that real objects hide."""
+        points = np.vstack([part[0] for part in layer.parts])
+        low, high = points.min(axis=0), points.max(axis=0)
+        corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1])
+                            for z in (low[2], high[2])])
+        outline = cv.convexHull(np.float32(layer.pose.project(corners, layer.camera)))
+        drawn = cv.fillConvexPoly(np.zeros(self.scene.image.shape[:2], np.uint8),
+                                  np.rint(outline).astype(np.int32), 1) > 0
+        if self.occluders is None:
+            return drawn, np.zeros_like(drawn)
+        distance = layer.pose.camera_points([(low + high) / 2]).ravel()[2]
+        return drawn, drawn & (self.occluders > 0) & (self.occluders < distance)
 
     def _check_hidden(self, layer, name, scale):
         """A base that is not fully in sight must not touch the object that hides it.
@@ -145,15 +181,7 @@ class Composition:
         if (polygon_coverage(layer.footprint, self._floors()[0]) < .96
                 and possible_collision(self.scene, layer, name, scale, self.occluders)):
             raise ValueError("Ahí chocaría con un objeto de la foto.")
-        points = np.vstack([part[0] for part in layer.parts])
-        low, high = points.min(axis=0), points.max(axis=0)
-        corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1])
-                            for z in (low[2], high[2])])
-        outline = cv.convexHull(np.float32(layer.pose.project(corners, layer.camera)))
-        drawn = cv.fillConvexPoly(np.zeros(self.occluders.shape, np.uint8),
-                                  np.rint(outline).astype(np.int32), 1) > 0
-        distance = layer.pose.camera_points([(low + high) / 2]).ravel()[2]
-        hidden = drawn & (self.occluders > 0) & (self.occluders < distance)
+        drawn, hidden = self._silhouette(layer)
         if np.count_nonzero(hidden) > MAX_HIDDEN * np.count_nonzero(drawn):
             raise ValueError("Ahí quedaría casi todo oculto detrás de un objeto.")
 

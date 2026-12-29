@@ -47,6 +47,8 @@ validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, 
 
 Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparadores y muebles de TV), wall_snap.py elige la pared más cercana al cursor en planta, coloca el respaldo paralelo a ella y separa la pieza entre 2 y 30 cm hasta que toda la base queda sobre suelo visible. Al desmarcarlo vuelven el giro manual y la guía verde. Si la pared está mal estimada, la pieza heredará ese error.
 
+SegFormer marca además ventanas, puertas, pantallas, chimeneas y radiadores. Si la pieza va a tapar uno (más del 6 % de su silueta, `MAX_COVERED` en composition.py), se prueba con las posiciones válidas a menos de 80 cm. Si todas lo tapan, se respeta la elegida y el editor avisa. Las galerías preparadas antes se completan al volver a ejecutar preparar_galeria.py.
+
 Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 719 de 840 peticiones aleatorias encuentran sitio. De las otras 121, 64 no tienen suelo libre suficiente, 55 chocarían con un objeto de la foto y 2 quedarían casi ocultas.
 
 ## Visibilidad

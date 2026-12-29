@@ -19,6 +19,12 @@ SUPPORT_CLASSES = {
     "kitchen island", "cabinet", "chest of drawers", "bench", "buffet", "bar",
 }
 
+# Things on a wall that nobody would hide behind a piece of furniture.
+OPENING_CLASSES = {
+    "windowpane", "door", "screen door", "television", "television receiver", "screen",
+    "crt screen", "monitor", "fireplace", "radiator",
+}
+
 
 class Segmenter:
     model_id = MODEL
@@ -42,6 +48,9 @@ class Segmenter:
         self.support_indices = [i for i, label in self.model.config.id2label.items()
                                 if label.strip().lower() in SUPPORT_CLASSES]
 
+        self.opening_indices = [i for i, label in self.model.config.id2label.items()
+                                if label.split(",")[0].strip().lower() in OPENING_CLASSES]
+
     def predict(self, bgr, *, supports=False):
         from PIL import Image
 
@@ -59,6 +68,7 @@ class Segmenter:
         }
         if supports:
             masks["support"] = np.isin(prediction, self.support_indices)
+            masks["openings"] = np.isin(prediction, self.opening_indices)
         return masks
 
 
