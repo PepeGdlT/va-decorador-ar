@@ -21,7 +21,6 @@ Escribe results/traslacion-<masks>/traslacion.csv y una figura por par.
 """
 import argparse
 import csv
-import json
 from pathlib import Path
 import sys
 
@@ -202,7 +201,6 @@ def pose_plane_homography(a, b, wall, wall_mask_a, floor_mask_a):
     hit, rays = a.layout_hit(pa[good])
     true = hit / np.hypot(rays[:, 0], rays[:, 2]) * np.linalg.norm(rays, axis=1)
     use = on_room & np.isfinite(true) & (X[:, 2] > 0)
-    floor_px = floor_mask_a[px[:, 1], px[:, 0]]
     # Puntos del suelo: altura conocida (altura de cámara = 1) -> escala.
     if use.sum() < 3:
         return None, len(matches), int(good.sum())
@@ -255,7 +253,6 @@ def pnp_depth(a, b, depth, quad_a):
 
 
 def visible_wall_polygon(wall, view):
-    corners = np.array([[0, 0], [wall.width, 0], [wall.width, wall.height], [0, wall.height]])
     # Recorte en el plano de la pared antes de proyectar, para evitar el horizonte.
     uv = np.array([[x, y] for x in np.linspace(0, wall.width, 40) for y in np.linspace(0, wall.height, 20)])
     X = wall_points(wall, view.camera, uv)

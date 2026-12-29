@@ -20,10 +20,10 @@ Si h se estima mal, el mueble se dibuja con h real / h estimada veces su tamaño
 
 | Conjunto | Fotos | Error de tamaño mediano | Percentil 90 | Sesgo mediano |
 |---|---:|---:|---:|---:|
-| ZInD | 20 | 6,6 % | 22,7 % | −6,2 % |
+| ZInD | 20 | 7,7 % | 22,7 % | −7,5 % |
 | NYU | 32 | 5,7 % | 15,0 % | −1,9 % |
 
-La referencia es el plano publicado en ZInD y el suelo ajustado sobre Kinect en NYU. En un sofá de 204 cm, la mediana equivale a unos 12-14 cm. En las fotos de Pexels no hay referencia y la focal es aproximada, por lo que su error es desconocido. No se debe usar para decidir si un mueble cabe con pocos centímetros de margen.
+La referencia es el plano publicado en ZInD y el suelo ajustado sobre Kinect en NYU. En un sofá de 204 cm, la mediana equivale a unos 12-16 cm. En las fotos de Pexels no hay referencia y la focal es aproximada, por lo que su error es desconocido. No se debe usar para decidir si un mueble cabe con pocos centímetros de margen.
 
 ## Dibujo
 

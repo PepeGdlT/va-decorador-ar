@@ -25,12 +25,18 @@ from decorador_ar.depth import estimate_depth, focal_correction
 from decorador_ar.photo import Segmenter
 from decorador_ar.manhattan import align_room, horizontal_axes
 from decorador_ar.photo_room import draw_room
-from decorador_ar.image_io import write_image
+from decorador_ar.image_io import image_id, write_image
+
+
+def same_image(path, identifier):
+    with np.load(path) as data:
+        return "image" in data and str(data["image"]) == identifier
 
 
 def predictions(image, name, cache):
     path = cache / (name + ".npz")
-    if not path.exists():
+    identifier = image_id(image)
+    if not path.exists() or not same_image(path, identifier):
         if not hasattr(predictions, "segmenter"):
             predictions.segmenter = Segmenter()
         masks = predictions.segmenter.predict(image, supports=True)
@@ -40,6 +46,7 @@ def predictions(image, name, cache):
             floor=masks["floor"][0],
             wall=masks["wall"][0],
             depth=estimate_depth(image),
+            image=identifier,
         )
     with np.load(path) as data:
         return data["floor"], data["wall"], data["depth"]

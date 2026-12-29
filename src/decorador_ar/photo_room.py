@@ -118,8 +118,11 @@ def load_own_scenes(folder, segmenter, calibration=None, *, marker_side=None):
     return scenes
 
 
-def load_nyu_scenes(root, *, align_walls=False):
-    """Read prepared RGB and predictions only. Never expose Kinect or labels to the editor."""
+def load_nyu_scenes(root, *, align_walls=False, depths=None):
+    """Read prepared RGB and predictions only. Never expose Kinect or labels to the editor.
+
+    ``depths`` maps scene names to metric depth from another model.
+    """
     import csv
     folder = Path(root) / "data/processed/vision"
     manifest = Path(root) / "results/vision-nyu/comparacion.csv"
@@ -140,7 +143,8 @@ def load_nyu_scenes(root, *, align_walls=False):
             masks = {"floor": (floor, None), "wall": (wall, None)}
             if "support" in arrays:
                 masks["support"] = arrays["support"]
-            depth = arrays["depth"] * focal_correction(NYU_K, image.shape)
+            depth = (arrays["depth"] * focal_correction(NYU_K, image.shape)
+                     if depths is None else depths[stem])
         shifted = NYU_K.copy()
         shifted[:2, 2] -= 16
         crop = image[16:-16,16:-16]

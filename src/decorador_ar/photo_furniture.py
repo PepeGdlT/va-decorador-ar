@@ -348,7 +348,7 @@ def render_furniture_layers(image, mask, layers, *, lighting=True, depth_map=Non
         depth = np.asarray(depth_map, dtype=np.float32)
         if depth.shape != mask.shape:
             raise ValueError("El mapa de profundidad debe coincidir con el tamaño de la foto.")
-        occluders = np.isfinite(depth) & (depth > .05) & (~mask)
+        occluders = np.isfinite(depth) & (depth > .05)
         buffer[occluders] = 1.0 / depth[occluders]
 
     def draw(layer, reference):

@@ -9,7 +9,6 @@ from threading import Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
 import cv2 as cv
-import numpy as np
 
 from .composition import CHOICES, Composition
 from .free_space import free_centers, possible_collision

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import cv2 as cv
 import numpy as np
 
-from .image_io import decode_image, read_image, write_image
+from .image_io import read_image, write_image
 from .placement import choose_quad, composite, default_asset, placement_alpha, polygon_coverage
 
 MODEL = "nvidia/segformer-b0-finetuned-ade-512-512"

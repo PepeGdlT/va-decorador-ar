@@ -1,14 +1,13 @@
 """Buscamos ejemplos de solapamiento para inspección, sin consultar el sensor."""
 
 import csv
-import h5py
 from pathlib import Path
 import sys
 import cv2 as cv
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition
 from decorador_ar.render import draw_furniture_depth
 from decorador_ar.photo_room import load_nyu_scenes
@@ -52,15 +51,25 @@ def example(scene):
     return best
 
 
-def score(scene, measured, *, previous=False):
-    """Fixed grid, independent of preview selection. Reference only after placement."""
+def labelled_objects(scene):
+    """Previous version: trust the segmentation, without comparing depth and planes."""
+    occlusion_depth(scene)  # computes scene.depth_units if missing
+    structure = scene.masks["floor"][0].astype(bool) | scene.masks["wall"][0].astype(bool)
+    return np.where(structure, 0, scene.depth_units).astype(np.float32)
+
+
+def score(scene, measured, height_m, *, previous=False):
+    """Fixed grid, independent of preview selection. Reference only after placement.
+
+    The shelf is sized in camera heights, so the sensor depth is divided by the measured
+    height ``height_m``. The error of our own scale is evaluated apart (validar_escala.py).
+    """
     composition = Composition(scene)
-    depth = occlusion_depth(scene)
-    if previous:
-        depth = depth * 1.05
+    depth = labelled_objects(scene) if previous else occlusion_depth(scene)
+    height, width = depth.shape
     counts = dict(placements=0, valid=0, tp=0, fp=0, fn=0)
-    for y in range(260, 451, 48):
-        for x in range(60, 581, 72):
+    for y in (np.arange(260, 451, 48) * height / 480).astype(int):
+        for x in (np.arange(60, 581, 72) * width / 640).astype(int):
             if not scene.masks["floor"][0][y, x]:
                 continue
             try:
@@ -80,7 +89,7 @@ def score(scene, measured, *, previous=False):
             )
             valid = (measured > 0.1) & (measured < 10) & (buf > 0)
             # Ignore points within 5% of the virtual surface.
-            ratio = measured * buf / scene.camera_height_m
+            ratio = measured * buf / height_m
             valid &= np.abs(ratio - 1) > 0.05
             ref = ratio < 1
             pred = (depth > 0) & (depth * buf <= 1)
@@ -106,18 +115,22 @@ def summary(rows):
 
 
 def main():
+    import h5py
+    from scripts.vision_paredes import nyu
+
     out = ROOT / "results/vision-oclusiones"
     out.mkdir(exist_ok=True, parents=True)
     scenes = load_nyu_scenes(ROOT)
     if not scenes:
         raise SystemExit("Ejecuta antes scripts/vision_paredes.py nyu")
+    heights = {Path(name).stem: height for name, *_, height, _ in nyu(len(scenes))}
     rows = []
     baseline = []
     with h5py.File(ROOT / "data/raw/nyu_depth_v2_labeled.mat") as data:
         for name, scene in scenes.items():
             measured = data["rawDepths"][int(name.split("_")[1])].T
-            rows.append(dict(foto=name, **score(scene, measured)))
-            baseline.append(dict(foto=name, **score(scene, measured, previous=True)))
+            rows.append(dict(foto=name, **score(scene, measured, heights[name])))
+            baseline.append(dict(foto=name, **score(scene, measured, heights[name], previous=True)))
     with (out / "metricas.csv").open("w", newline="", encoding="utf8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()

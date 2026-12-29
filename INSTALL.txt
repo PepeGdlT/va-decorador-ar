@@ -46,7 +46,7 @@ Windows:
   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Linux / macOS:
   PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-Deben pasar las 34 pruebas.
+Deben pasar las 36 pruebas.
 
 5. EJECUTAR
 -----------
@@ -129,5 +129,21 @@ Paredes, oclusiones, espacio libre y muebles reales (docs/VISION_INTERIORES.md y
     python scripts/vision_paredes.py nyu --count 32  # requiere NYU (punto 6)
     python scripts/vision_oclusiones.py              # después del comando anterior
     python scripts/validar_escala.py                 # después de evaluar_planos.py zind y vision_paredes.py nyu
+
+Comparación de modelos de profundidad (docs/COMPARACION_PROFUNDIDAD.md)
+
+    python scripts/comparar_profundidad.py predecir small   # repetir con base, zoe y pro
+    python scripts/comparar_profundidad.py evaluar
+  Requiere NYU y los dos comandos de vision_paredes.py. Depth Pro ocupa 1,9 GB en
+  disco, usa unos 9 GB de memoria y tarda cerca de un minuto por foto en CPU.
+
+Evaluación en otras viviendas (docs/VIVIENDAS.md)
+
+    python scripts/preparar_arkit.py       # una foto por espacio de ARKitScenes, uso no comercial
+    python scripts/evaluar_viviendas.py
+
+Vídeo de demostración (galería y NYU preparados)
+
+    python scripts/video_demo.py results/demo.mp4
 
 Los 17 muebles ya están en assets/muebles. En Windows, EDITOR_GALERIA.bat abre el editor.

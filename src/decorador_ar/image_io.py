@@ -1,8 +1,14 @@
 """Read and encode images without passing Unicode paths to OpenCV."""
+from hashlib import sha256
 from pathlib import Path
 
 import cv2 as cv
 import numpy as np
+
+
+def image_id(image):
+    """Short fingerprint that ties cached predictions to the picture they came from."""
+    return sha256(np.ascontiguousarray(image).tobytes()).hexdigest()[:16]
 
 
 def decode_image(data, name, flags=cv.IMREAD_COLOR):

@@ -1,5 +1,7 @@
 # Plan técnico y experimental
 
+> Plan inicial. Los experimentos posteriores (paredes perpendiculares, oclusiones, espacio libre, muebles reales y comparación de modelos) y la cobertura definitiva figuran en la memoria y en los documentos enlazados desde el README.
+
 El decorador se centra en fotografías reales. Primero distingue superficies y permite probar cuadros y alfombras. Después añade muebles 3D en la misma foto. Los ensayos de vídeo quedan como ampliación aparte.
 
 ## Desarrollo y evidencias

@@ -167,10 +167,14 @@ def prepare_zind_sample(root, *, force=False, views=ZIND_VIEWS):
     layout = raw / "zind_data.json"
     if force or not layout.is_file():
         _download(ZIND_RAW.rsplit("/", 1)[0] + "/zind_data.json", layout)
+    # A cached picture is only valid for the direction it was rendered with.
+    manifest = output / "vistas.json"
+    rendered = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
     panoramas = {}
     for filename, yaw, pitch, output_name in views:
         target = output / output_name
-        if target.is_file() and not force:
+        definition = [filename, yaw, pitch]
+        if target.is_file() and not force and rendered.get(output_name) == definition:
             continue
         source = raw / filename
         if filename not in panoramas:
@@ -179,4 +183,6 @@ def prepare_zind_sample(root, *, force=False, views=ZIND_VIEWS):
             panoramas[filename] = decode_image(source.read_bytes(), source)
         view = perspective_view(panoramas[filename], yaw, pitch)
         _replace_bytes(target, encode_image(view, ".jpg", [cv.IMWRITE_JPEG_QUALITY, 93]))
+        rendered[output_name] = definition
+        _replace_bytes(manifest, json.dumps(rendered, indent=1).encode("utf-8"))
     return [output / name for *_, name in views]

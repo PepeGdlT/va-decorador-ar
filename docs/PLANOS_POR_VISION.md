@@ -25,7 +25,7 @@ python scripts/prova_editor.py --lado-marcador 0.20   # las opciones son opciona
 
 `base` usa la profundidad tal cual y la normal del suelo; `focal` y `fuga` añaden cada corrección.
 
-**ZInD** (ejecuciÃ³n inicial del equipo)
+**ZInD**
 
 | Métrica | base | focal | fuga | focal+fuga |
 | --- | --- | --- | --- | --- |

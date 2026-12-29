@@ -24,3 +24,4 @@ El [notebook principal](../notebooks/Decorador_AR.ipynb) prepara veinte vistas d
 
 Para ejecutar el vídeo real, guarda el [archivo oficial fr1/room](https://webshare.cvg.cit.tum.de/g/rgbd/dataset/freiburg1/rgbd_dataset_freiburg1_room.tgz) como `data/raw/tum-fr1-room.tgz` (782 MB). El código lee los tramos seleccionados desde el archivo comprimido. Los MP4 se escriben a frecuencia constante y el CSV conserva los tiempos originales. El benchmark de Sturm et al. se publica con [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Consulta [el artículo y sus especificaciones](https://cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf).
 
+`scripts/preparar_arkit.py` guarda en `data/raw/arkitscenes` una foto y su profundidad láser por espacio de [ARKitScenes](https://github.com/apple/ARKitScenes). La licencia de Apple limita su uso a fines no comerciales. No se incluyen en el repositorio.

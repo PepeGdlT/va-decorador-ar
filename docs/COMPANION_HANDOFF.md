@@ -1,5 +1,7 @@
 # Quick update for Tuesday's expo
 
+> Nota histórica del 25 de noviembre, anterior a la exposición. El estado actual está en [README.md](../README.md), [VISION_INTERIORES.md](VISION_INTERIORES.md) y [MUEBLES_REALES.md](MUEBLES_REALES.md).
+
 Hey everyone! The photo-based MVP is in place and the main notebook now runs from start to finish. It can segment walls and floors, place pictures and rugs in perspective, and add procedural 3D furniture (sofa, chair, plant) with lighting and shadows. It also suggests places for objects on real supports using estimated depth, and includes an ORB/RANSAC experiment for views with known camera rotation.
 
 All 16 unit tests pass, and the notebook completed without errors. It generated backup images and a RANSAC CSV under `results/`; that folder is ignored by Git, so the files still need to be copied to the group share.

@@ -126,3 +126,7 @@ Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.
 [Probar las habitaciones de NYU, el ajuste de paredes y las oclusiones](docs/VISION_INTERIORES.md)
 
 [Muebles reales con textura y medidas](docs/MUEBLES_REALES.md)
+
+[Comparación de modelos de profundidad](docs/COMPARACION_PROFUNDIDAD.md)
+
+[Evaluación en otras viviendas y pruebas descartadas](docs/VIVIENDAS.md)

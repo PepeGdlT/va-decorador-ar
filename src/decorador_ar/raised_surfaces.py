@@ -93,15 +93,50 @@ def _fit_support(scene, region, height, name):
     return Support(name, pose, camera, (corners / density + lower).astype(np.float32))
 
 
+# A pixel labelled floor or wall is an object when it lies this much nearer than its plane.
+# Chosen on 16 NYU scenes and half of the ARKitScenes homes, and checked on the other halves.
+STRUCTURE_MARGIN = .80
+
+
+def structure_depth(scene):
+    """Depth of the floor and of the nearest wall plane along every ray, in camera heights."""
+    h, w = scene.image.shape[:2]
+    if not scene.planes:  # nothing to compare with: trust the labels
+        return np.zeros((h, w)), np.zeros((h, w))
+    y, x = np.indices((h, w), dtype=np.float32)
+    inverse = np.linalg.inv(scene.intrinsics)
+    rays = np.stack((x, y, np.ones_like(x)), axis=-1) @ inverse.T
+    up = -inverse @ scene.planes[0][0].to_image[:, 1]
+    planes = [(up / np.linalg.norm(up), -1.)]
+    for wall, _ in scene.planes:
+        right, down, origin = (inverse @ wall.to_image).T
+        normal = np.cross(right, down)
+        planes.append((normal, normal @ origin))
+    depths = []
+    with np.errstate(divide="ignore", invalid="ignore"):
+        for normal, distance in planes:
+            z = distance / (rays @ normal)
+            depths.append(np.where(z > 0, z, np.inf))
+    return depths[0], np.min(depths[1:], axis=0)
+
+
 def occlusion_depth(scene):
-    """Match real z to furniture units. Keep structural surfaces out of the object depth buffer."""
+    """Match real z to furniture units. Keep structural surfaces out of the object depth buffer.
+
+    The segmentation often labels chair legs or the gaps of a backrest as floor or wall. Those
+    pixels count as objects when their depth is clearly in front of the fitted plane.
+    """
     if scene.depth_units is None:
         points, _, _ = _geometry(scene, estimate_depth(scene.image))
         scene.depth_units = np.float32(points[:, :, 2])
     z = scene.depth_units
     if z.shape != scene.image.shape[:2]:
         raise ValueError("La profundidad debe estar alineada con la foto.")
-    objects = ~(scene.masks["floor"][0].astype(bool) | scene.masks["wall"][0].astype(bool))
+    floor, wall = (scene.masks[name][0].astype(bool) for name in ("floor", "wall"))
+    floor_depth, wall_depth = structure_depth(scene)
+    objects = ~(floor | wall)
+    objects |= floor & (z < STRUCTURE_MARGIN * floor_depth)
+    objects |= wall & (z < STRUCTURE_MARGIN * wall_depth)
     return np.where(objects & np.isfinite(z) & (z > .05), z, 0).astype(np.float32)
 
 

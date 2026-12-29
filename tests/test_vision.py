@@ -8,6 +8,8 @@ from decorador_ar.editor_web import EditorSession
 from decorador_ar.geometry import Camera, Pose
 from decorador_ar.notebook_workflow import Scene
 from decorador_ar.photo_furniture import FurnitureLayer
+from decorador_ar.raised_surfaces import occlusion_depth, structure_depth
+from decorador_ar.rectification import room_planes
 from decorador_ar.render import box
 
 
@@ -24,6 +26,18 @@ class VisionTest(unittest.TestCase):
         np.testing.assert_allclose(axes @ axes.T, np.eye(2), atol=1e-6)
         np.testing.assert_allclose(axes @ up, [0, 0], atol=1e-6)
         self.assertGreater(np.max(np.abs(axes[:, 2])), 0.999)
+
+    def test_mislabelled_floor_in_front_of_plane_hides_furniture(self):
+        k = np.array([[300., 0, 240], [0, 300., 180], [0, 0, 1]])
+        ground = np.array([[-4., -1, 1], [4, -1, 1], [4, -1, 8], [-4, -1, 8]])
+        planes = room_planes(ground, 2.5, k @ np.diag([1., -1., 1.]), [1, 0, 0])
+        floor = np.indices((360, 480))[0] >= 222
+        scene = Scene(np.zeros((360, 480, 3), np.uint8), {"floor": (floor, None), "wall": (~floor, None)},
+                      planes, (240, 120), (240, 290), .4, k)
+        scene.depth_units = np.minimum(np.nan_to_num(structure_depth(scene)[0], posinf=8), 8).astype(np.float32)
+        self.assertFalse(occlusion_depth(scene)[230:].any())
+        scene.depth_units[260:300, 200:210] *= .6
+        self.assertTrue((occlusion_depth(scene)[260:300, 200:210] > 0).all())
 
     def test_editor_occlusion_is_reversible_and_local(self):
         shape = (96, 96)

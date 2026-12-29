@@ -11,7 +11,7 @@ El primero usa [tableros de OpenCV](https://github.com/opencv/opencv/tree/4.x/sa
 
 El segundo proyecta un marcador virtual de 17 cm sobre una pared de [ZInD](https://github.com/zillow/zind/tree/main/sample_tour/000) usando la geometría de referencia. Se compara la misma imagen con y sin corrección. La estimación recibe la cámara de la vista. Los datos se guardan en results/aruco-opencv y results/aruco-zind. El notebook muestra los informes y ejemplos.
 
-En la ejecución de referencia pasillo_02 no ofreció espacio. Se detectaron 19 de 19 marcadores. Mejoró la altura en 13 casos y la distancia a la pared en 15. La mediana del error de altura bajó de 15,58 a 10,79 cm, aunque en salon_04 subió de 18,28 a 431,58 cm. La media del error absoluto de altura subió de 21,39 a 33,02 cm. La pared participa en la corrección. Falta validar la escala físicamente.
+En la ejecución de referencia pasillo_02 no ofreció espacio. Se detectaron 19 de 19 marcadores. Mejoró la altura en 14 casos y la distancia a la pared en 15. El error de altura bajó de 15,58 a 10,79 cm de mediana y de 21,72 a 10,91 cm de media. El peor caso es cocina_01, que sube de 9,45 a 21,66 cm. En cocina_02 los puntos se asocian a otra pared y su error de distancia ronda los 5 m en ambas variantes. La pared participa en la corrección. Falta validar la escala físicamente.
 
 ## Extensión opcional con cámara propia
 
@@ -44,4 +44,4 @@ Informa del total, fallos y pares completos, incluso si empeora el error. La med
 
 ## Control de escala del editor
 
-Si la razón propuesta queda fuera de [0,5, 2], el editor avisa por consola y conserva la profundidad inicial. El resumen de ZInD compara los límites 1,25, 1,5, 2 y 3 en las mismas 19 vistas. El límite 2 se eligió tras examinar estos datos y necesita validación independiente. Con él, el error medio de altura baja a 11,26 cm, pero el de pared sube de 42,14 a 54,20 cm frente a corregir siempre. El CSV conserva ambas estimaciones originales.
+Si la razón propuesta queda fuera de [0,5, 2], el editor avisa por consola y conserva la profundidad inicial. El resumen de ZInD compara los límites 1,25, 1,5, 2 y 3 en las mismas 19 vistas. Los factores observados van de 0,67 a 1,23, así que el límite 2 no llega a actuar en estas vistas. Es una protección ante detecciones absurdas y su utilidad queda sin demostrar.
