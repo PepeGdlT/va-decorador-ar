@@ -46,7 +46,7 @@ Windows:
   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Linux / macOS:
   PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-Deben pasar las 44 pruebas.
+Deben pasar las 49 pruebas.
 
 5. EJECUTAR
 -----------
@@ -122,6 +122,7 @@ Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.
 Paredes, oclusiones, espacio libre y muebles reales (docs/VISION_INTERIORES.md y docs/MUEBLES_REALES.md)
 
     python scripts/preparar_galeria.py              # descarga y procesa 23 fotos de Pexels
+    python scripts/evaluar_focal.py                 # después de preparar_arkit.py y comparar_profundidad.py
     python scripts/preparar_galeria.py --contornos  # opcional, recortes más nítidos (1 min por foto, 9 GB de RAM)
     python scripts/prova_editor.py --galeria --abrir
     python scripts/muestra_muebles.py
