@@ -1,0 +1,341 @@
+{
+ "sofa_gris": {
+  "titulo": "Sofá gris claro",
+  "id": "B07J2YWSJN",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Alonzo Contemporary Upholstered Sofa Couch, 80\"W, Grey",
+  "medidas_m": [
+   2.0365,
+   0.9802,
+   0.9125
+  ],
+  "apoyos": []
+ },
+ "sofa_mostaza": {
+  "titulo": "Sofá mostaza",
+  "id": "B07P8ST3G9",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Sloane Mid-Century Modern Sofa with Tufted Back, 79.9\"W, Yellow",
+  "medidas_m": [
+   2.0295,
+   0.9093,
+   0.8407
+  ],
+  "apoyos": []
+ },
+ "sofa_cuero": {
+  "titulo": "Sofá de cuero",
+  "id": "B07QBMQJWF",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Abigail Leather Sofa Couch, 86\"W, Saddle Brown",
+  "medidas_m": [
+   2.1793,
+   1.016,
+   0.873
+  ],
+  "apoyos": []
+ },
+ "sofa_azul": {
+  "titulo": "Sofá azul",
+  "id": "B07HZ6SC9H",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Blaine Modern Sleeper Sofa Bed, 78\"W, Navy Blue",
+  "medidas_m": [
+   1.9865,
+   0.9115,
+   0.9738
+  ],
+  "apoyos": []
+ },
+ "sillon_madera": {
+  "titulo": "Sillón de madera y cuero",
+  "id": "B082QD61D9",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Spear Mid-Century Modern Channel Tufted Leather Accent Chair with Wood Arms, 29.1\"W, Cognac",
+  "medidas_m": [
+   0.7412,
+   0.7979,
+   0.8323
+  ],
+  "apoyos": []
+ },
+ "sillon_petroleo": {
+  "titulo": "Sillón azul petróleo",
+  "id": "B07QBMQMN3",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Isabelle Mid-Century Modern Living Room Chair with Tapered Wood Legs, 35\"W, Aqua",
+  "medidas_m": [
+   0.89,
+   0.8894,
+   0.8894
+  ],
+  "apoyos": []
+ },
+ "silla_tapizada": {
+  "titulo": "Silla tapizada",
+  "id": "B07JKQBXLX",
+  "marca": "Movian",
+  "producto": "Movian Flow",
+  "medidas_m": [
+   0.5397,
+   0.57,
+   0.7798
+  ],
+  "apoyos": []
+ },
+ "silla_clara": {
+  "titulo": "Silla de comedor",
+  "id": "B0856G6QWP",
+  "marca": "AmazonBasics",
+  "producto": "AmazonBasics Armless Bistro Dining Chair - Set of 2, Beige, Premium Plastic",
+  "medidas_m": [
+   0.5057,
+   0.4912,
+   0.7901
+  ],
+  "apoyos": []
+ },
+ "mesa_comedor": {
+  "titulo": "Mesa de comedor",
+  "id": "B075YQXRJM",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Mid-Century Modern Minimalist Dining Kitchen Table, 53.1\"L, Walnut Wood",
+  "medidas_m": [
+   1.3489,
+   0.8014,
+   0.7238
+  ],
+  "apoyos": [
+   [
+    0.7009,
+    -0.6324,
+    -0.3751,
+    0.6324,
+    0.3751,
+    null
+   ]
+  ]
+ },
+ "mesa_centro": {
+  "titulo": "Mesa de centro",
+  "id": "B084L7RVQB",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Solid Pine Rustic Farmhouse Coffee Table, 52\"W, Rustic Oak",
+  "medidas_m": [
+   1.3205,
+   0.6601,
+   0.4567
+  ],
+  "apoyos": [
+   [
+    0.052,
+    -0.617,
+    -0.3061,
+    0.617,
+    0.3061,
+    0.374
+   ],
+   [
+    0.456,
+    -0.6129,
+    -0.3075,
+    0.6129,
+    0.3075,
+    null
+   ]
+  ]
+ },
+ "mesa_centro_redonda": {
+  "titulo": "Mesa de centro redonda",
+  "id": "B075Z8KXDT",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Larson Industrial Wood & Metal Round Coffee Table, 33\"D, Walnut",
+  "medidas_m": [
+   0.8365,
+   0.8365,
+   0.4622
+  ],
+  "apoyos": [
+   [
+    0.1131,
+    -0.2803,
+    -0.2803,
+    0.2803,
+    0.2803,
+    0.3191
+   ],
+   [
+    0.4622,
+    -0.2879,
+    -0.2879,
+    0.2879,
+    0.2879,
+    null
+   ]
+  ]
+ },
+ "estanteria_nogal": {
+  "titulo": "Estantería oscura",
+  "id": "B075Z6YS1Z",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Larson Industrial Wood and Metal 4-Shelf Bookcase, 73\"H, Walnut",
+  "medidas_m": [
+   0.8735,
+   0.3586,
+   1.8605
+  ],
+  "apoyos": [
+   [
+    0.5309,
+    -0.4059,
+    -0.1678,
+    0.406,
+    0.1681,
+    0.4123
+   ],
+   [
+    0.9731,
+    -0.4059,
+    -0.1678,
+    0.406,
+    0.1681,
+    0.4125
+   ],
+   [
+    1.4156,
+    -0.4055,
+    -0.1678,
+    0.4048,
+    0.1681,
+    0.3916
+   ],
+   [
+    1.8373,
+    -0.4106,
+    -0.1686,
+    0.4106,
+    0.1686,
+    null
+   ]
+  ]
+ },
+ "estanteria_blanca": {
+  "titulo": "Estantería blanca y madera",
+  "id": "B075ZF4S39",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Barrett Reclaimed Wood 4-Shelf Bookcase, 40\"W, White and Sandstone Pine",
+  "medidas_m": [
+   1.0216,
+   0.3812,
+   1.8783
+  ],
+  "apoyos": [
+   [
+    0.1597,
+    -0.4668,
+    -0.1627,
+    0.4666,
+    0.1627,
+    0.3646
+   ],
+   [
+    0.5543,
+    -0.4495,
+    -0.1451,
+    0.4495,
+    0.1451,
+    0.424
+   ],
+   [
+    1.0084,
+    -0.4495,
+    -0.1451,
+    0.4495,
+    0.1451,
+    0.4264
+   ],
+   [
+    1.4647,
+    -0.4495,
+    -0.1451,
+    0.4495,
+    0.1451,
+    0.3836
+   ],
+   [
+    1.8783,
+    -0.4767,
+    -0.178,
+    0.4769,
+    0.1778,
+    null
+   ]
+  ]
+ },
+ "aparador_nordico": {
+  "titulo": "Aparador nórdico",
+  "id": "B07QF9ZFQZ",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Campbell Mid-Century Media Console with Tapered Legs, 47\"W, Dark Wood and White",
+  "medidas_m": [
+   1.1934,
+   0.406,
+   0.8122
+  ],
+  "apoyos": [
+   [
+    0.7936,
+    -0.5594,
+    -0.1894,
+    0.5594,
+    0.1892,
+    null
+   ]
+  ]
+ },
+ "mueble_tv": {
+  "titulo": "Mueble de televisión",
+  "id": "B07QF9Y234",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Modern Media Cabinet with Self-Closing Doors, 59\"W",
+  "medidas_m": [
+   1.499,
+   0.4312,
+   0.5334
+  ],
+  "apoyos": [
+   [
+    0.5184,
+    -0.7032,
+    -0.2013,
+    0.7032,
+    0.2013,
+    null
+   ]
+  ]
+ },
+ "lampara_tripode": {
+  "titulo": "Lámpara de pie",
+  "id": "B07376VCCW",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Deco Metal Frame Living Room Standing Floor Lamp With Light Bulb and White Shade - 18 x 18 x 59.5 Inches, Black",
+  "medidas_m": [
+   0.4572,
+   0.4563,
+   1.5098
+  ],
+  "apoyos": []
+ },
+ "reposapies_azul": {
+  "titulo": "Reposapiés azul",
+  "id": "B07B4FZN7H",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Edgewest Modern Ottoman, 32\"W, Blue Ink",
+  "medidas_m": [
+   0.7939,
+   0.6547,
+   0.4848
+  ],
+  "apoyos": []
+ }
+}

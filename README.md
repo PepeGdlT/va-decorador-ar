@@ -122,3 +122,7 @@ Experimentos de ArUco con datos públicos (desde la raíz, con el entorno del pr
     python scripts/aruco_zind.py
 
 Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.
+
+[Probar las habitaciones de NYU, el ajuste de paredes y las oclusiones](docs/VISION_INTERIORES.md)
+
+[Muebles reales con textura y medidas](docs/MUEBLES_REALES.md)

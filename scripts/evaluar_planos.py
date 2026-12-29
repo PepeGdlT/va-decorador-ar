@@ -23,13 +23,12 @@ from decorador_ar.image_io import read_image, write_image  # noqa: E402
 from decorador_ar.panorama import (EXTRA_VIEWS, FURNITURE_VIEWS, SUPPORT_VIEWS,  # noqa: E402
                                    ZIND_VIEWS, ZindLayout, prepare_zind_sample)
 from decorador_ar.photo import Segmenter  # noqa: E402
-from decorador_ar.photo_room import draw_room, load_photo  # noqa: E402
+from decorador_ar.photo_room import NYU_K, draw_room, load_photo  # noqa: E402
 from decorador_ar.planes import fit_room, pixel_rays, vertical_direction  # noqa: E402
 
 VIEWS = (*ZIND_VIEWS, *FURNITURE_VIEWS, *SUPPORT_VIEWS, *EXTRA_VIEWS)
 VARIANTS = ("base", "focal", "fuga", "focal+fuga")
-# Official Kinect RGB intrinsics of NYU Depth V2.
-NYU_K = np.array([[518.8579, 0, 325.5824], [0, 519.4696, 253.7362], [0, 0, 1]])
+
 
 
 def angle(a, b):

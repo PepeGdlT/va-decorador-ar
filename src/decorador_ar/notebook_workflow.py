@@ -27,6 +27,8 @@ class Scene:
     floor_anchor: tuple[int, int]
     rug_size: float
     intrinsics: np.ndarray
+    depth_units: np.ndarray | None = None  # axial depth in camera heights
+    camera_height_m: float | None = None
 
     @property
     def reference_planes(self):
@@ -50,7 +52,7 @@ def _load_views(root, segmenter, photos, cases):
         image = read_image(path)
         scenes[path.stem] = Scene(
             image, segmenter.predict(image, supports=True), layout.planes(path), *cases[path.stem],
-            layout.intrinsics(path),
+            layout.intrinsics(path), camera_height_m=layout.camera_height(path),
         )
     return scenes
 
@@ -136,6 +138,7 @@ def furniture_preview(scene, anchor, *, model, scale=1., yaw=0., image=None):
     return place_furniture(
         scene.image if image is None else image, scene.masks["floor"][0],
         floor, wall, scene.intrinsics, anchor, model=model, scale=scale, yaw=yaw,
+        camera_height_m=scene.camera_height_m,
     )
 
 

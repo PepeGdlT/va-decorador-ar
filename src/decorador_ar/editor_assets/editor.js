@@ -11,7 +11,7 @@ async function request(action, data) {
   const response = await fetch(action, {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(data)});
   if (!response.ok) throw new Error((await response.json()).error);
-  return action === 'preview' ? response.blob() : response.json();
+  return ['space','preview'].includes(action) ? response.blob() : response.json();
 }
 
 function settings() {
@@ -42,9 +42,47 @@ function hideDraft() {
   draft.hidden = true;
 }
 
+let spaceMap = null, spaceTicket = 0, spaceTimer;
+function updateProduct() {
+  const source = surface.value === 'floor' ? config.products[piece.value] : undefined;
+  $('product').hidden = $('camera-row').hidden = source === undefined;
+  $('scale-row').hidden = source !== undefined;
+  $('product').textContent = source === undefined ? ''
+    : `Tamaño real (ancho×fondo×alto) con la cámara a ${state.camera_height} m. ${source}`;
+}
+
+function updateSpace() {
+  const ticket = ++spaceTicket;
+  clearTimeout(spaceTimer);
+  spaceMap?.close();
+  spaceMap = null;
+  drawOutline();
+  const available = surface.value === 'floor' && config.models.includes(piece.value);
+  $('space-row').hidden = !available;
+  const note = $('space-note');
+  $('scale-val').textContent = Number($('scale').value).toFixed(2) + '×';
+  $('angle-val').textContent = $('angle').value + '°';
+  note.textContent = '';
+  if (!available || !$('space').checked) return;
+  note.textContent = 'Calculando huecos…';
+  spaceTimer = setTimeout(async () => {
+    try {
+      const bitmap = await createImageBitmap(await request('space', settings()));
+      if (ticket !== spaceTicket) { bitmap.close(); return; }
+      spaceMap = bitmap;
+      drawOutline();
+      note.textContent = 'Verde · centros recomendados para esta base. Puedes colocar fuera de la guía.';
+    } catch (error) {
+      if (ticket === spaceTicket) note.textContent = error.message;
+    }
+  }, 140);
+}
+$('space').addEventListener('change', updateSpace);
+
 function drawOutline() {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (spaceMap) ctx.drawImage(spaceMap, 0, 0);
   const outline = corners ?? supportInfo()?.outline;
   if (!outline?.length) return;
   ctx.strokeStyle = ctx.fillStyle = '#42e1ff';
@@ -83,18 +121,23 @@ async function loadComposition() {
 async function refresh(next, {reset = false, reload = false} = {}) {
   if (reload) await loadComposition();
   state = next;
+  $('collision').hidden = !state.warning;
+  $('collision').textContent = state.warning || '';
   [canvas.width, canvas.height] = state.size;
   stage.style.aspectRatio = state.size.join(' / ');
   const active = surface.value === 'raised';
   $('raised').hidden = $('manual').hidden = !active;
   $('vertical-row').hidden = surface.value !== 'floor' || config.models.includes(piece.value);
   $('detect').disabled = state.scanned;
+  $('occlusion').checked = state.occlusion;
+  $('camera').value = state.camera_height;
+  updateProduct();
   options(support, state.supports.length
     ? state.supports.map(({label}, i) => [label, i]) : [['Sin apoyo', -1]]);
   options($('items'), state.items.length ? state.items.map((label, i) => [label, i]) : [['Ninguna', -1]]);
   $('remove').disabled = $('save').disabled = !state.items.length;
   if (reset) point = firstPoint();
-  drawOutline();
+  updateSpace();
 }
 
 async function renderDraft() {
@@ -218,8 +261,17 @@ surface.addEventListener('change', async () => {
 });
 piece.addEventListener('change', async () => { if (await change()) preview(); });
 support.addEventListener('change', () => { hideDraft(); point = firstPoint(); drawOutline(); preview(); });
-for (const id of ['scale', 'angle', 'vertical']) $(id).addEventListener('input', () => { hideDraft(); preview(); });
+for (const id of ['scale', 'angle', 'vertical']) $(id).addEventListener('input', () => { hideDraft(); updateSpace(); preview(); });
 $('lighting').addEventListener('change', async () => { if (await change('state', {}, {reload: true})) preview(); });
+$('occlusion').addEventListener('change', async () => {
+  status.textContent = 'Calculando qué objetos quedan delante…';
+  if (await change('occlusion', {enabled: $('occlusion').checked}, {reload: true})) preview();
+  else $('occlusion').checked = state.occlusion;
+});
+$('camera').addEventListener('change', async () => {
+  if (await change('height', {metres: Number($('camera').value)})) preview();
+  else $('camera').value = state.camera_height;
+});
 $('detect').addEventListener('click', async () => {
   status.textContent = 'Buscando apoyos en la foto…';
   if (await change('detect', {}, {reset: true})) preview();

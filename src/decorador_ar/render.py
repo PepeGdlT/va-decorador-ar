@@ -1,6 +1,9 @@
 import cv2 as cv
 import numpy as np
 
+from .products import Mesh
+from .textured import draw_textured
+
 
 FACES = np.array(((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
                   (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)))
@@ -93,6 +96,9 @@ def draw_furniture_depth(frame, pieces, pose, camera, *, inverse_depth=None, lig
     light_dir = np.array([-0.35, -0.65, -0.67], dtype=np.float32)
     light_dir /= np.linalg.norm(light_dir)
     for points, color, *mesh_faces in pieces:
+        if isinstance(color, Mesh):
+            draw_textured(frame, points, color, pose, camera, inverse_depth=inverse_depth, light=light)
+            continue
         local = pose.camera_points(points)
         pixels = pose.project(points, camera)
         faces = mesh_faces[0] if mesh_faces else FACES

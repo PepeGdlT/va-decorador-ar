@@ -63,6 +63,7 @@ class ZindLayout:
     def __init__(self, root):
         path = Path(root) / "data/raw/zind-sample/zind_data.json"
         layout = json.loads(path.read_text(encoding="utf-8"))
+        self.metres = layout["scale_meters_per_coordinate"]["floor_01"]
         self.panoramas = {
             pano["image_path"]: pano
             for room in layout["merger"]["floor_01"].values()
@@ -83,6 +84,11 @@ class ZindLayout:
         _, yaw, pitch = self._view(photo)
         focal, cx, cy, _ = view_camera(yaw, pitch)
         return np.array([[focal, 0, cx], [0, focal, cy], [0, 0, 1]])
+
+    def camera_height(self, photo):
+        """Height of the tripod in metres, from the scale published with the floor plan."""
+        pano = self.panoramas[f"panos/{self._view(photo)[0]}"]
+        return pano["camera_height"] * pano["floor_plan_transformation"]["scale"] * self.metres
 
     def planes(self, photo):
         source, yaw, pitch = self._view(photo)

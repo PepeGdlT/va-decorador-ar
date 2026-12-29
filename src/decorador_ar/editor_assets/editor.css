@@ -26,3 +26,8 @@ summary { cursor: pointer; margin: 10px 0; font-size: .9rem; font-weight: 600; }
 hr { border: 0; border-top: 1px solid #e2e3da; margin: 13px 0; }
 :focus-visible { outline: 2px solid #285b47; outline-offset: 2px; }
 @media (max-width: 650px) { .layout { grid-template-columns: 1fr; } }
+
+#space-note { margin: -4px 0 12px; font-size: .79rem; line-height: 1.4; color: #285b47; }
+#product { margin: -4px 0 12px; font-size: .79rem; line-height: 1.4; color: #59645f; }
+#space-note:empty { display: none; }
+#space { accent-color: #285b47; }

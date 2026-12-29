@@ -7,12 +7,14 @@ from PIL import Image
 
 from .depth import estimate_depth, focal_correction
 from .geometry import Camera
+from .manhattan import align_room, horizontal_axes
 from .image_io import read_image
 from .notebook_workflow import Scene
-from .planes import plausible_scale
-from .planes import anchors, fit_room, marker_scale, room_planes, vertical_direction
+from .planes import anchors, fit_room, marker_scale, plausible_scale, room_planes, vertical_direction
 
 MAX_SIDE = 960
+# NYU Depth V2 RGB camera intrinsics
+NYU_K = np.array([[518.8579, 0, 325.5824], [0, 519.4696, 253.7362], [0, 0, 1]])
 
 
 def exif_intrinsics(path, size):
@@ -50,7 +52,7 @@ def load_photo(path, calibration=None):
     return image, Camera(matrix, np.zeros(5), small)
 
 
-def build_scene(image, camera, segmenter, *, depth=None, marker_side=None, marker_id=0):
+def build_scene(image, camera, segmenter, *, depth=None, marker_side=None, marker_id=0, align_walls=False):
     """Scene whose planes come from the photograph itself. Returns (scene, room, info)."""
     masks = segmenter.predict(image, supports=True)
     if depth is None:
@@ -67,10 +69,15 @@ def build_scene(image, camera, segmenter, *, depth=None, marker_side=None, marke
     floor, wall = masks["floor"][0], masks["wall"][0]
     up = vertical_direction(image, camera.matrix)
     room = fit_room(depth, camera.matrix, floor, wall, up=up)
+    if align_walls:
+        axes = horizontal_axes(image, camera.matrix, room.up)
+        room = align_room(room, axes, camera.matrix, depth)
+        info["ejes_horizontales"] = axes is not None
     info["vertical_por_punto_de_fuga"] = up is not None
     wall_anchor, floor_anchor = anchors(room, wall, floor)
     scene = Scene(image, masks, room_planes(room, camera.matrix), wall_anchor, floor_anchor,
-                  .4, camera.matrix)
+                  .4, camera.matrix, depth_units=np.float32(depth / room.camera_height),
+                  camera_height_m=room.camera_height)
     info.update(altura_camara_m=room.camera_height, paredes=len(room.walls))
     return scene, room, info
 
@@ -108,4 +115,42 @@ def load_own_scenes(folder, segmenter, calibration=None, *, marker_side=None):
                 print(path.name, info["aviso"])
             print(f"{path.name}: {info['paredes']} paredes, cámara a "
                   f"{info['altura_camara_m']:.2f} m (estimado)")
+    return scenes
+
+
+def load_nyu_scenes(root, *, align_walls=False):
+    """Read prepared RGB and predictions only. Never expose Kinect or labels to the editor."""
+    import csv
+    folder = Path(root) / "data/processed/vision"
+    manifest = Path(root) / "results/vision-nyu/comparacion.csv"
+    if not manifest.exists():
+        return {}
+    with manifest.open(encoding="utf-8-sig") as file:
+        names = [Path(row["foto"]).name for row in csv.DictReader(file)]
+    scenes = {}
+    for name in names:
+        stem = Path(name).stem
+        path = folder / (name + ".npz")
+        rgb = folder / (stem + ".png")
+        if not (path.exists() and rgb.exists()):
+            continue
+        image = read_image(rgb)
+        with np.load(path) as arrays:
+            floor, wall = arrays["floor"], arrays["wall"]
+            masks = {"floor": (floor, None), "wall": (wall, None)}
+            if "support" in arrays:
+                masks["support"] = arrays["support"]
+            depth = arrays["depth"] * focal_correction(NYU_K, image.shape)
+        shifted = NYU_K.copy()
+        shifted[:2, 2] -= 16
+        crop = image[16:-16,16:-16]
+        try:
+            room = fit_room(depth, NYU_K, floor, wall, up=vertical_direction(crop, shifted))
+            if align_walls:
+                room = align_room(room, horizontal_axes(crop, shifted, room.up), NYU_K, depth)
+            a, b = anchors(room, wall, floor)
+            scenes[stem] = Scene(image, masks, room_planes(room, NYU_K), a, b, .4, NYU_K,
+                                 depth_units=depth/room.camera_height, camera_height_m=room.camera_height)
+        except ValueError as exc:
+            print(f"{stem}: {exc}")
     return scenes

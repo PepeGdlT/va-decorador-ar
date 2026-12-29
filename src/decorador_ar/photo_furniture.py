@@ -6,6 +6,7 @@ import numpy as np
 
 from .geometry import Camera, Pose
 from .placement import polygon_coverage, visible_polygon
+from .products import CATALOG, DEFAULT_CAMERA_HEIGHT, draw_contact_shadow, load_mesh
 from .render import box, cylinder, draw_furniture_depth, furniture
 
 
@@ -17,7 +18,8 @@ class Model:
     kind: str = "table"
 
 
-# Dimensions are relative to the nominal camera height of the ZInD layout.
+# Dimensions are relative to the nominal camera height of the ZInD layout,
+# except for kind="product", which has real sizes in metres.
 MODELS = {
     "mesa_baja": Model((.64, .38, .29), (110, 151, 182), (62, 73, 84)),
     "banco": Model((.63, .25, .32), (144, 161, 125), (75, 93, 86)),
@@ -32,7 +34,20 @@ MODELS = {
     "sofa": Model((.92, .44, .42), (172, 188, 204), (58, 66, 78), "sofa"),
     "silla": Model((.34, .34, .50), (154, 174, 196), (62, 74, 92), "chair"),
     "planta_de_pie": Model((.34, .34, .74), (68, 132, 62), (178, 192, 206), "plant"),
+} | {
+    name: Model(tuple(entry["medidas_m"]), (0, 0, 0), (0, 0, 0), "product")
+    for name, entry in CATALOG.items()
 }
+
+
+def is_product(model):
+    return model in CATALOG
+
+
+def model_size(model, scale=1., camera_height_m=None):
+    """Width, depth and height in camera heights, the unit of the scene."""
+    size = np.asarray(MODELS[model].dimensions) * scale
+    return size / (camera_height_m or DEFAULT_CAMERA_HEIGHT) if is_product(model) else size
 
 
 @dataclass(frozen=True)
@@ -70,6 +85,7 @@ class FurnitureLayer:
     coverage: float
     supports: tuple[Support, ...] = ()
     attached_to: Support | None = None
+    product: str | None = None
 
 
 def ground_pose(floor, wall, intrinsics, anchor):
@@ -219,8 +235,18 @@ def _floor_mesh(spec, width, depth, height):
     return tuple(shelves), [*levels, ("Parte superior", height, np.inf)]
 
 
+def _product_mesh(model, unit):
+    """Vertices and supports of a real product, with ``unit`` scene units per metre."""
+    mesh = load_mesh(model)
+    supports = [(f"Superficie a {100 * z:.0f} cm", z * unit,
+                 np.inf if gap is None else gap * unit,
+                 np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) * unit)
+                for z, x0, y0, x1, y1, gap in CATALOG[model]["apoyos"]]
+    return ((mesh.points * unit, mesh),), supports
+
+
 def prepare_furniture(mask, floor, wall, intrinsics, anchor, *,
-                      model="mesa_baja", scale=1., yaw=0.):
+                      model="mesa_baja", scale=1., yaw=0., camera_height_m=None):
     if model not in MODELS:
         raise ValueError(f"Mueble desconocido: {model}.")
     if not np.isfinite([*anchor, scale, yaw]).all() or scale <= 0:
@@ -233,22 +259,27 @@ def prepare_furniture(mask, floor, wall, intrinsics, anchor, *,
     pose = Pose(cv.Rodrigues(rotation)[0], pose.translation)
     camera = Camera(intrinsics, np.zeros(5), mask.shape[::-1])
     spec = MODELS[model]
-    width, depth, height = np.asarray(spec.dimensions) * scale
-    parts, levels = _floor_mesh(spec, width, depth, height)
+    width, depth, height = model_size(model, scale, camera_height_m)
+    if is_product(model):
+        parts, levels = _product_mesh(model, height / spec.dimensions[2])
+    else:
+        usable = .64 if spec.kind == "round" else .87 if spec.kind == "shelves" else .95
+        top = rectangle(width * usable, depth * (.64 if spec.kind == "round" else .95))
+        parts, levels = _floor_mesh(spec, width, depth, height)
+        levels = [(*level, top) for level in levels]
     validate_projection(parts, pose, camera)
     boundary = rectangle(width, depth)
     quad = pose.project(np.column_stack((boundary, np.zeros(4))), camera).astype(np.float32)
     coverage = polygon_coverage(quad, mask)
     if coverage < .96:
         raise ValueError(f"Solo el {coverage:.0%} de la base visible coincide con suelo libre detectado.")
-    usable = .64 if spec.kind == "round" else .87 if spec.kind == "shelves" else .95
     supports = tuple(
         Support(name, Pose(pose.rotation, pose.camera_points([[0, 0, z]]).reshape(3, 1)),
-                camera, rectangle(width * usable, depth * (.64 if spec.kind == "round" else .95)),
-                clearance)
-        for name, z, clearance in levels
+                camera, boundary, clearance)
+        for name, z, clearance, boundary in levels
     )
-    return FurnitureLayer(parts, pose, camera, quad, coverage, supports)
+    return FurnitureLayer(parts, pose, camera, quad, coverage, supports,
+                          product=model if is_product(model) else None)
 
 
 def _contact_shadow(image, polygons, receiver, strength, blur):
@@ -287,6 +318,13 @@ def _ambient_gain(image, footprint):
     return np.clip(.80 + .40 * neutral + .22 * (channel - neutral), .78, 1.15)
 
 
+def _room_gain(image):
+    """Exposure and tint of the photograph, read from its bright areas (walls and ceiling)."""
+    channel = np.percentile(image[::8, ::8].reshape(-1, 3), 75, axis=0) / 255
+    neutral = channel.mean()
+    return np.clip(.72 + .48 * neutral + .45 * (channel - neutral), .72, 1.25)
+
+
 def render_furniture_layers(image, mask, layers, *, lighting=True, depth_map=None):
     if not layers:
         return image.copy()
@@ -296,8 +334,15 @@ def render_furniture_layers(image, mask, layers, *, lighting=True, depth_map=Non
     for layer in layers:
         if layer.attached_to is not None:
             elevated.setdefault(id(layer.attached_to), []).append(layer)
-    if lighting and standing:
-        _contact_shadow(output, [layer.footprint for layer in standing], mask, .34, 10)
+    if lighting:
+        plain = [layer.footprint for layer in standing if layer.product is None]
+        if plain:
+            _contact_shadow(output, plain, mask, .34, 10)
+        for layer in standing:
+            if layer.product is not None:
+                unit = np.ptp(layer.parts[0][0][:, 2]) / MODELS[layer.product].dimensions[2]
+                draw_contact_shadow(output, mask, layer.product, unit, layer.pose, layer.camera)
+    room_gain = _room_gain(image)
     buffer = np.zeros(mask.shape, np.float32)
     if depth_map is not None:
         depth = np.asarray(depth_map, dtype=np.float32)
@@ -307,7 +352,8 @@ def render_furniture_layers(image, mask, layers, *, lighting=True, depth_map=Non
         buffer[occluders] = 1.0 / depth[occluders]
 
     def draw(layer, reference):
-        gain = _ambient_gain(reference, layer.footprint) if lighting else 1.
+        gain = (1. if not lighting else room_gain if layer.product is not None
+                else _ambient_gain(reference, layer.footprint))
         draw_furniture_depth(output, layer.parts, layer.pose, layer.camera,
                              inverse_depth=buffer, light=gain)
 
@@ -325,8 +371,8 @@ def render_furniture_layers(image, mask, layers, *, lighting=True, depth_map=Non
 
 
 def place_furniture(image, mask, floor, wall, intrinsics, anchor, *,
-                    model="mesa_baja", scale=1., yaw=0.):
-    layer = prepare_furniture(mask, floor, wall, intrinsics, anchor,
-                              model=model, scale=scale, yaw=yaw)
+                    model="mesa_baja", scale=1., yaw=0., camera_height_m=None):
+    layer = prepare_furniture(mask, floor, wall, intrinsics, anchor, model=model, scale=scale,
+                              yaw=yaw, camera_height_m=camera_height_m)
     return FurniturePreview(render_furniture_layers(image, mask, [layer]),
                             layer.footprint, layer.coverage)

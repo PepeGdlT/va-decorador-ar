@@ -5,14 +5,18 @@ import cv2 as cv
 import numpy as np
 
 from .catalog import ART, RUGS, texture
-from .photo_furniture import MODELS, FurnitureLayer, Support, prepare_furniture, render_furniture_layers
+from .photo_furniture import (MODELS, FurnitureLayer, Support, is_product, prepare_furniture,
+                              render_furniture_layers)
 from .placement import composite
+from .products import CATALOG, label as product_label
 from .supported_objects import ACCESSORIES, mark_support, prepare_accessory
 
 CHOICES = {
     "wall": tuple((name.capitalize(), name) for name in ART),
-    "floor": (*((f"Alfombra · {name}", name) for name in RUGS),
-              *((name.replace("_", " ").capitalize() + " · 3D", name) for name in MODELS)),
+    "floor": (*((product_label(name), name) for name in CATALOG),
+              *((f"Alfombra · {name}", name) for name in RUGS),
+              *((name.replace("_", " ").capitalize() + " · geométrico", name)
+                for name in MODELS if not is_product(name))),
     "raised": tuple((name.capitalize(), name) for name in ACCESSORIES),
 }
 
@@ -27,6 +31,7 @@ class FlatLayer:
 class Composition:
     def __init__(self, scene):
         self.scene = scene
+        self.occluders = None
         self.items: list[tuple[str, FlatLayer | FurnitureLayer | Support]] = []
         self.detected_supports: tuple[Support, ...] = ()
 
@@ -55,6 +60,7 @@ class Composition:
             layer = prepare_furniture(
                 self.scene.masks["floor"][0], floor, wall, self.scene.intrinsics, anchor,
                 model=name, scale=scale, yaw=angle,
+                camera_height_m=self.scene.camera_height_m,
             )
         else:
             asset = texture(surface, name)
@@ -95,5 +101,5 @@ class Composition:
                           self.scene.masks[layer.surface][0], layer.surface)
         if furniture:
             output = render_furniture_layers(output, self.scene.masks["floor"][0], furniture,
-                                             lighting=lighting)
+                                             lighting=lighting, depth_map=self.occluders)
         return output

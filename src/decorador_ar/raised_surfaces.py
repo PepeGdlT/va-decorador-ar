@@ -93,10 +93,24 @@ def _fit_support(scene, region, height, name):
     return Support(name, pose, camera, (corners / density + lower).astype(np.float32))
 
 
+def occlusion_depth(scene):
+    """Match real z to furniture units. Keep structural surfaces out of the object depth buffer."""
+    if scene.depth_units is None:
+        points, _, _ = _geometry(scene, estimate_depth(scene.image))
+        scene.depth_units = np.float32(points[:, :, 2])
+    z = scene.depth_units
+    if z.shape != scene.image.shape[:2]:
+        raise ValueError("La profundidad debe estar alineada con la foto.")
+    objects = ~(scene.masks["floor"][0].astype(bool) | scene.masks["wall"][0].astype(bool))
+    return np.where(objects & np.isfinite(z) & (z > .05), z, 0).astype(np.float32)
+
+
 def detect_supports(scene, depth=None):
     furniture = scene.masks.get("support")
     if furniture is None or not furniture.any():
         return ()
+    if depth is None:
+        depth = scene.depth_units
     depth = estimate_depth(scene.image) if depth is None else np.asarray(depth)
     if depth.shape != scene.image.shape[:2]:
         raise ValueError("La profundidad debe estar alineada con la foto.")

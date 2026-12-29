@@ -12,9 +12,11 @@ import cv2 as cv
 import numpy as np
 
 from .composition import CHOICES, Composition
+from .free_space import free_centers, possible_collision
 from .image_io import encode_image, write_image
-from .photo_furniture import MODELS
-from .raised_surfaces import detect_supports
+from .photo_furniture import MODELS, is_product
+from .products import CATALOG, DEFAULT_CAMERA_HEIGHT
+from .raised_surfaces import detect_supports, occlusion_depth
 
 
 ASSETS = Path(__file__).with_name("editor_assets")
@@ -35,6 +37,8 @@ class EditorSession:
         lighting = data.get("lighting", True)
         if not isinstance(lighting, bool) or surface not in CHOICES:
             raise ValueError("Selección inválida.")
+        if surface == "floor" and is_product(name):
+            data = {**data, "scale": 1.}  # Los productos conservan sus medidas reales.
         frame_key = room, lighting
         scene = composition.scene
         supports = tuple(composition.supports())
@@ -43,6 +47,17 @@ class EditorSession:
         if action == "detect" and room not in self.scanned:
             composition.detected_supports = detect_supports(scene)
             self.scanned.add(room)
+        if action == "occlusion":
+            if not isinstance(data.get("enabled"), bool):
+                raise ValueError("Activa o desactiva la oclusión.")
+            composition.occluders = occlusion_depth(scene) if data["enabled"] else None
+        if action == "height":
+            height = float(data["metres"])
+            if not .3 <= height <= 3:
+                raise ValueError("La altura de la cámara debe estar entre 0,3 y 3 m.")
+            if any(getattr(layer, "product", None) for _, layer in composition.items):
+                raise ValueError("Quita los productos reales antes de cambiar la altura de la cámara.")
+            scene.camera_height_m = height
         if action == "mark":
             composition.add_marked_support(data["corners"], float(data["height"]))
         if action == "remove":
@@ -50,31 +65,47 @@ class EditorSession:
             if not 0 <= index < len(composition.items):
                 raise ValueError("Selecciona una pieza de la composición.")
             composition.remove(index)
+        if action == "space":
+            if surface != "floor" or name not in MODELS:
+                raise ValueError("Elige un mueble de suelo.")
+            mask = free_centers(scene, composition.items, name, float(data["scale"]), float(data["angle"]))
+            if not mask.any():
+                raise ValueError("Sin hueco completo visible. Prueba otra escala o giro.")
+            overlay = cv.cvtColor(mask, cv.COLOR_GRAY2BGRA)
+            overlay[:] = (115, 217, 27, 0)
+            overlay[:, :, 3] = mask * 106
+            contours, _ = cv.findContours(mask, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)
+            cv.drawContours(overlay, contours, -1, (135, 255, 86, 230), max(1,mask.shape[1]//600))
+            return encode_image(overlay, ".png")
         if action == "save":
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             path = self.output / f"composicion-{room}-{stamp}.png"
             write_image(path, composition.render(lighting=lighting), exclusive=True)
             return {"path": str(path)}
+        warning = None
         if action in {"preview", "add"}:
             anchor = tuple(map(float, data["point"]))
             if len(anchor) != 2 or not all(0 <= n < limit for n, limit in zip(anchor, scene.image.shape[1::-1])):
                 raise ValueError("Elige un punto dentro de la foto.")
             scale, angle = float(data["scale"]), float(data["angle"])
-            if not .25 <= scale <= 1.6 or not -90 <= angle <= 90:
+            if not .25 <= scale <= 1.6 or not -180 <= angle <= 180:
                 raise ValueError("Escala o giro fuera de rango.")
             pending = composition.prepare(surface, name, anchor, scale=scale, angle=angle,
                                           vertical=data.get("vertical", False), support=support)
             if action == "preview":
                 base = self.frame(composition, frame_key)
                 draft = composition.render(pending, lighting=lighting)
-                return encode_image(cv.addWeighted(base, .45, draft, .55, 0), ".jpg")
+                return encode_image(cv.addWeighted(base, .25, draft, .75, 0), ".jpg")
+            if (surface == "floor" and name in MODELS and
+                    possible_collision(scene, pending[1], name, scale)):
+                warning = "Posible choque con un objeto de la foto. Revisa la posición."
             composition.items.append(pending)
-        if action in {"add", "remove"}:
+        if action in {"add", "remove", "occlusion"}:
             for key in ((room, False), (room, True)):
                 self.frames.pop(key, None)
         if action == "photo":
             return encode_image(self.frame(composition, frame_key), ".jpg")
-        return self.state(composition, room, surface)
+        return {**self.state(composition, room, surface), "warning": warning}
 
     def frame(self, composition, key):
         if key not in self.frames:
@@ -90,6 +121,9 @@ class EditorSession:
             "supports": [{"label": label, "outline": support.outline.tolist(),
                           "center": support.center.tolist()} for label, support in composition.supports()],
             "scanned": room in self.scanned,
+            "occlusion": composition.occluders is not None,
+            "camera_height": round(
+                getattr(scene, "camera_height_m", None) or DEFAULT_CAMERA_HEIGHT, 2),
         }
 
 
@@ -129,7 +163,9 @@ def start_editor(scenes, initial, output):
                 self.reply((ASSETS / file).read_bytes(), content_type)
             elif route == "config":
                 self.json({"rooms": list(scenes), "initial": initial, "choices": CHOICES,
-                           "models": list(MODELS)})
+                           "models": list(MODELS),
+                           "products": {name: f"{entry['marca']} · {entry['id']}".removeprefix(" · ")
+                                        for name, entry in CATALOG.items()}})
             elif route == "photo":
                 query = parse_qs(path.query)
                 with lock:
@@ -145,7 +181,7 @@ def start_editor(scenes, initial, output):
 
         def do_POST(self):
             action = self.path.removeprefix(mount) if self.path.startswith(mount) else None
-            if action not in {"state", "preview", "add", "remove", "detect", "mark", "save"}:
+            if action not in {"state", "preview", "add", "remove", "detect", "mark", "save", "occlusion", "space", "height"}:
                 return self.send_error(404)
             if (self.headers.get_content_type() != "application/json"
                     or self.headers.get("Origin") not in (None, origin)):
@@ -162,7 +198,7 @@ def start_editor(scenes, initial, output):
             except (ValueError, KeyError, TypeError, OSError) as error:
                 return self.json({"error": str(error)}, 422)
             if isinstance(result, bytes):
-                self.reply(result, "image/jpeg")
+                self.reply(result, "image/png" if action == "space" else "image/jpeg")
             else:
                 self.json(result)
 
