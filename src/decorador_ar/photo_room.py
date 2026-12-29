@@ -9,6 +9,7 @@ from .depth import estimate_depth, focal_correction
 from .geometry import Camera
 from .image_io import read_image
 from .notebook_workflow import Scene
+from .planes import plausible_scale
 from .planes import anchors, fit_room, marker_scale, room_planes, vertical_direction
 
 MAX_SIDE = 960
@@ -57,8 +58,12 @@ def build_scene(image, camera, segmenter, *, depth=None, marker_side=None, marke
     info = {"escala_aruco": None}
     if marker_side is not None:
         factor, _ = marker_scale(image, depth, camera, marker_side, marker_id)
-        depth = depth * factor
-        info["escala_aruco"] = factor
+        info["factor_propuesto"] = factor
+        if plausible_scale(factor):
+            depth = depth * factor
+            info["escala_aruco"] = factor
+        else:
+            info["aviso"] = f"Escala ArUco dudosa ({factor:.2f}x). Se conserva la profundidad inicial."
     floor, wall = masks["floor"][0], masks["wall"][0]
     up = vertical_direction(image, camera.matrix)
     room = fit_room(depth, camera.matrix, floor, wall, up=up)
@@ -99,6 +104,8 @@ def load_own_scenes(folder, segmenter, calibration=None, *, marker_side=None):
         except ValueError as error:
             print(f"{path.name}: {error}")
         else:
+            if "aviso" in info:
+                print(path.name, info["aviso"])
             print(f"{path.name}: {info['paredes']} paredes, cámara a "
                   f"{info['altura_camara_m']:.2f} m (estimado)")
     return scenes

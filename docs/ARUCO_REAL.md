@@ -41,3 +41,7 @@ Usa el Python del entorno con `python scripts/evaluar_aruco.py --lado-mm 170 --c
 Cada ejecución guarda en results/aruco-*/ la calibración, imágenes, comparacion.csv y resumen.txt. Rojo indica marcador detectado incluso en la visualización sin corrección. Blanco indica puntos de la pared asociada localmente, verde suelo y amarillo encuentros pared-suelo. Comprueba visualmente la asociación antes de interpretar distancias. Se ajustan los planos dos veces con idénticas máscaras y vertical. El umbral de RANSAC incluye un término fijo de 2 cm, así que los puntos aceptados pueden cambiar al escalar.
 
 Informa del total, fallos y pares completos, incluso si empeora el error. La mediana del error absoluto en centímetros se calcula sobre los mismos casos para ambos métodos. La escala global no corrige paredes mal segmentadas ni una vertical errónea. Las fotos y resultados quedan fuera de Git.
+
+## Control de escala del editor
+
+Si la razón propuesta queda fuera de [0,5, 2], el editor avisa por consola y conserva la profundidad inicial. El resumen de ZInD compara los límites 1,25, 1,5, 2 y 3 en las mismas 19 vistas. El límite 2 se eligió tras examinar estos datos y necesita validación independiente. Con él, el error medio de altura baja a 11,26 cm, pero el de pared sube de 42,14 a 54,20 cm frente a corregir siempre. El CSV conserva ambas estimaciones originales.

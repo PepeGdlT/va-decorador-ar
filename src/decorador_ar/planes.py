@@ -248,3 +248,10 @@ def marker_scale(image, depth, camera, side, marker_id=0):
                                          P=camera.matrix).reshape(-1, 2), camera.matrix)
     true_depth = (normal @ pose.translation.ravel()) / (rays @ normal)
     return float(np.median(true_depth / depth[y, x])), normal
+
+
+def plausible_scale(factor, limit=2.0):
+    """Exploratory bound on multiplicative change, tuned on ZInD development views."""
+    if not 1 <= limit < np.inf:
+        raise ValueError("El límite debe ser finito y al menos uno.")
+    return bool(1 / limit <= factor <= limit)

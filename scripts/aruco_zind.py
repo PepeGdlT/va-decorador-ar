@@ -22,6 +22,7 @@ from decorador_ar.geometry import Camera
 from decorador_ar.image_io import read_image, write_image
 from decorador_ar.marker import MarkerDetector, marker_image
 from decorador_ar.photo import Segmenter
+from decorador_ar.planes import plausible_scale
 from decorador_ar.rectification import project
 
 SIDE = 0.17
@@ -79,6 +80,31 @@ def render(image, quad):
     return out
 
 
+def sensitivity(rows):
+    """Evaluate the same paired observations. Never discard an extreme error."""
+    lines = ["Control exploratorio en ZInD (media / mediana en cm)"]
+    for key in ("altura", "pared"):
+        pairs = [
+            r
+            for r in rows
+            if r.get("factor") is not None
+            and all(f"error_{key}_{mode}_cm" in r for mode in ("con", "sin"))
+        ]
+        if not pairs:
+            continue
+        for limit in (1.25, 1.5, 2.0, 3.0):
+            accepted = [plausible_scale(float(r["factor"]), limit) for r in pairs]
+            errors = [
+                float(r[f"error_{key}_{'con' if ok else 'sin'}_cm"])
+                for r, ok in zip(pairs, accepted)
+            ]
+            lines.append(
+                f"{key} límite {limit:g}, escala aplicada {sum(accepted)}/{len(pairs)}: "
+                f"{np.mean(errors):.2f} / {np.median(errors):.2f}"
+            )
+    return "\n".join(lines)
+
+
 def main():
     out = ROOT / "results/aruco-zind"
     out.mkdir(parents=True, exist_ok=True)
@@ -120,6 +146,7 @@ def main():
         f"Detectados {sum(bool(r.get('detectado')) for r in rows)} de "
         f"{sum('detectado' in r for r in rows)} insertados.\n" + summarize(rows)
     )
+    summary += "\n" + sensitivity(rows)
     with (out / "comparacion.csv").open(
         "w", encoding="utf-8-sig", newline=""
     ) as stream:
