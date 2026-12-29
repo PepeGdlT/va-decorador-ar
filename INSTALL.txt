@@ -46,7 +46,7 @@ Windows:
   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Linux / macOS:
   PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-Deben pasar las 20 pruebas.
+Deben pasar las 34 pruebas.
 
 5. EJECUTAR
 -----------
@@ -118,3 +118,16 @@ Experimentos de ArUco con datos públicos (desde la raíz, con el entorno del pr
     python scripts/aruco_zind.py
 
 Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.
+
+Paredes, oclusiones, espacio libre y muebles reales (docs/VISION_INTERIORES.md y docs/MUEBLES_REALES.md)
+
+    python scripts/preparar_galeria.py              # descarga y procesa 16 fotos de Pexels
+    python scripts/prova_editor.py --galeria --abrir
+    python scripts/muestra_muebles.py
+    python scripts/validar_espacio.py
+    python scripts/vision_paredes.py zind
+    python scripts/vision_paredes.py nyu --count 32  # requiere NYU (punto 6)
+    python scripts/vision_oclusiones.py              # después del comando anterior
+    python scripts/validar_escala.py                 # después de evaluar_planos.py zind y vision_paredes.py nyu
+
+Los 17 muebles ya están en assets/muebles. En Windows, EDITOR_GALERIA.bat abre el editor.
