@@ -25,7 +25,7 @@ python scripts/prova_editor.py --lado-marcador 0.20   # las opciones son opciona
 
 `base` usa la profundidad tal cual y la normal del suelo; `focal` y `fuga` añaden cada corrección.
 
-**ZInD**
+**ZInD** (ejecuciÃ³n inicial del equipo)
 
 | Métrica | base | focal | fuga | focal+fuga |
 | --- | --- | --- | --- | --- |
@@ -56,16 +56,16 @@ La focal arregla la escala y el punto de fuga la orientación. En NYU el punto d
 
 `scripts/experimento_traslacion.py` compara cómo llevar un cuadro a otra foto. Error medio de esquina en los pares con solución:
 
-| Método | Pares resueltos de 9 | Errores (px) |
+| Método | Pares con estimación de 8 evaluables (9 propuestos) | Errores (px) |
 | --- | --- | --- |
 | Matriz esencial + escala anotada | 1 | 4 |
-| Profundidad estimada + PnP (nuevo) | 4 | 5, 64, 85, 222 |
+| Profundidad estimada + PnP (nuevo) | 4 | 5,49, 63,85, 32,80 y 221,96 |
 
 El método nuevo no usa anotaciones y resuelve más pares, pero solo el de la cocina es utilizable. El límite son las coincidencias SIFT en paredes lisas; un marcador visible en ambas fotos las evitaría.
 
 ## Límites
 
-- La corrección con ArUco solo está probada con una imagen sintética: no tenemos fotos con marcador.
+- Se proyectó un ArUco de 17 cm en 19 vistas de ZInD. La validación física de escala sigue pendiente. Ver [experimento](ARUCO_REAL.md).
 - Las fotos de `data/own` no tienen referencia métrica; son una prueba cualitativa.
 - En las fotos propias casi no se ve suelo y la altura de cámara estimada (unos 2 m o más) es poco creíble.
 - El EXIF no informa de la distorsión ni del punto principal.

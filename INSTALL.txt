@@ -110,3 +110,11 @@ Datos, modelos y resultados no están en el repositorio.
 - El editor no carga en PyCharm: abre en el navegador la dirección que imprime la celda.
 - "Falta ...ADEChallengeData2016.zip" o "...nyu_depth_v2_labeled.mat": ver punto 6.
 - Para cambiar dónde se guardan los modelos, define HF_HOME antes de ejecutar.
+
+
+Experimentos de ArUco con datos públicos (desde la raíz, con el entorno del proyecto)
+
+    python scripts/aruco_opencv.py
+    python scripts/aruco_zind.py
+
+Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.

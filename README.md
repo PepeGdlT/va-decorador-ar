@@ -114,3 +114,11 @@ tests/        Comprobaciones automáticas
 - Material oficial de la asignatura Visión Artificial, curso 2026/2027.
 - Trabajo previo reutilizable: [`PepeGdlT/Entrega-Via`](https://github.com/PepeGdlT/Entrega-Via).
 
+
+
+Experimentos de ArUco con datos públicos (desde la raíz, con el entorno del proyecto)
+
+    python scripts/aruco_opencv.py
+    python scripts/aruco_zind.py
+
+Ver docs/ARUCO_REAL.md. El notebook muestra los resultados.
