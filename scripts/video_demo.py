@@ -6,7 +6,9 @@ Necesita la galería y sus contornos (preparar_galeria.py, con y sin --contornos
 """
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from shutil import copy
 import sys
+from tempfile import TemporaryDirectory
 
 import cv2 as cv
 import numpy as np
@@ -16,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition  # noqa: E402
 from decorador_ar.free_space import paint_centers  # noqa: E402
-from decorador_ar.gallery import load_gallery  # noqa: E402
+from decorador_ar.gallery import PHOTOS, load_gallery, refit_photo  # noqa: E402
+from decorador_ar.focal import DEFAULT_RATIO, camera  # noqa: E402
+from decorador_ar.image_io import read_image  # noqa: E402
 from decorador_ar.wall_snap import against_wall, wall_lines  # noqa: E402
 from scripts.muestra_muebles import LAYOUTS, beside, decorate  # noqa: E402
 
@@ -101,22 +105,31 @@ def turn():
                    ("Giro", t, f"{70 * t:.0f}°"))
 
 
-def height():
-    scene = load_gallery(ROOT)["Ventanal"]
-    h, w = scene.image.shape[:2]
-    estimated = scene.camera_height_m
-    for t in swing(7 * FPS):
-        scene.camera_height_m = .9 + .7 * t
-        composition = Composition(scene)
-        composition.hide_behind_objects()
-        try:
-            point, angle = against_wall(scene, "sofa_mostaza", (.47 * w, .66 * h), 1., composition.floor)
-            shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=angle))
-        except ValueError:
-            continue
-        yield page(shown, "La altura de la cámara fija la escala",
-                   f"El mismo sofá de 203 cm. Altura estimada en esta foto: {estimated:.2f} m",
-                   ("Altura", t, f"{scene.camera_height_m:.2f} m"))
+def with_assumed_focal(name, folder):
+    """The same room fitted with the focal of a normal lens instead of the measured one."""
+    source = ROOT / f"data/processed/interiores/{PHOTOS[name]}.npz"
+    target = Path(folder) / source.name
+    copy(source, target)
+    image = read_image(ROOT / f"data/raw/interiores/{PHOTOS[name]}.jpg")
+    refit_photo(image, target, camera(DEFAULT_RATIO, image.shape))
+    return load_gallery(ROOT, Path(folder), (name,))[name]
+
+
+def focal():
+    name, piece, wish = "Ático", "sofa_cuero", (.66, .70)
+    with TemporaryDirectory() as folder:
+        scenes = with_assumed_focal(name, folder), load_gallery(ROOT, titles=(name,))[name]
+    pair = [decorate(scene, ((piece, wish),)).render() for scene in scenes]
+    ratio = scenes[1].intrinsics[0, 0] / max(pair[0].shape[:2])
+    title = "La focal se mide en cada foto"
+    yield from [page(pair[0], title, "Con la focal de un objetivo normal, el sofá sale pequeño y torcido")] * (3 * FPS)
+    for t in np.r_[np.linspace(0, 1, 2 * FPS), np.ones(3 * FPS)]:
+        edge = int(t * pair[0].shape[1])
+        shown = pair[0].copy()
+        shown[:, :edge] = pair[1][:, :edge]
+        if t < 1:
+            shown[:, max(0, edge - 2):edge + 2] = 255
+        yield page(shown, title, f"Con la medida en la foto ({f'{ratio:.2f}'.replace('.', ',')} veces el ancho), encaja en la pared")
 
 
 def pointer(image, x, y):
@@ -168,7 +181,7 @@ def occlusion():
     window = np.s_[int(.10 * h):int(.88 * h), int(.12 * w):int(.72 * w)]
     for t in swing(8 * FPS):
         try:
-            layer = composition.prepare("floor", "lampara_tripode", ((.325 + .08 * t) * w, .52 * h))
+            layer = composition.prepare("floor", "lampara_tripode", ((.36 + .06 * t) * w, .56 * h))
         except ValueError:
             continue
         before, after = (image[window] for image in hidden_and_not(composition, layer))
@@ -183,7 +196,7 @@ def behind():
     h, w = scene.image.shape[:2]
     composition = Composition(scene)
     composition.hide_behind_objects()
-    layer = composition.prepare_near("estanteria_nogal", (.29 * w, .609 * h), snap=True)
+    layer = composition.prepare_near("estanteria_nogal", (.305 * w, .60 * h), snap=True)
     before, after = hidden_and_not(composition, layer)
     title = "Muebles detrás de objetos reales"
     yield from [page(scene.image, title, "Foto original")] * int(1.5 * FPS)
@@ -226,14 +239,14 @@ def rooms(names):
 
 
 def rooms_a():
-    yield from rooms(("Marfil", "Luz natural"))
+    yield from rooms(("Luz natural", "Miel", "Gris"))
 
 
 def rooms_b():
-    yield from rooms(("Ático", "Roble", "Ventanal"))
+    yield from rooms(("Ático", "Esquina", "Ventanal"))
 
 
-PARTS = (depth_cut, free_space, wall, occlusion, behind, turn, height, rooms_a, rooms_b)
+PARTS = (focal, wall, free_space, turn, depth_cut, occlusion, behind, rooms_a, rooms_b)
 
 
 def frames(part):

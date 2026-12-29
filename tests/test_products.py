@@ -127,19 +127,19 @@ class ProductsTest(unittest.TestCase):
 
     def test_wall_line_follows_the_visible_floor_edge(self):
         scene = room()
-        # The real back wall is 10 degrees off the fitted one and 0.8 camera heights closer.
+        # The real back wall is 4 degrees off the fitted one and 0.8 camera heights closer.
         y, x = np.indices((360, 480))
         with np.errstate(divide="ignore"):
             z = 300 / np.maximum(y - 180., 1e-6)
         across = (x - 240) / 300 * z
-        real = 7.2 - np.tan(np.radians(10)) * across
+        real = 7.2 - np.tan(np.radians(4)) * across
         floor = (y > 185) & (z < real) & (np.abs(across) < 4)
         scene.masks["floor"], scene.masks["wall"] = (floor, None), (~floor, None)
         self.assertEqual(len(wall_lines(scene)), len(scene.planes))
         start, right, _, length = max(wall_lines(scene), key=lambda line: (line[0] + line[1] * line[3] / 2)[2])
         for part in (.3, .5, .7):
             point = start + part * length * right
-            self.assertAlmostEqual(point[2], 7.2 - np.tan(np.radians(10)) * point[0], delta=.15)
+            self.assertAlmostEqual(point[2], 7.2 - np.tan(np.radians(4)) * point[0], delta=.15)
 
     def test_snapping_leaves_openings_in_sight(self):
         scene = room()

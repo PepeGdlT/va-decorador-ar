@@ -252,10 +252,10 @@ def marcador():
 
 def espacio():
     """The four steps of free_centers, seen in the photograph and from above."""
-    scene, model = gallery()["Loft"], "sillon_petroleo"
+    scene, model = gallery()["Chimenea"], "sillon_petroleo"
     regions = scene.image.copy()
     tint(regions, scene.masks["floor"][0], FLOOR)
-    save("esp_foto", regions, x=.62)
+    save("esp_foto", regions, x=.40)
     wall, floor = scene.reference_planes
     axes = cv.Rodrigues(ground_pose(floor, wall, scene.intrinsics, scene.floor_anchor).rotation)[0]
     up, basis, ppm, origin = axes[:, 2], axes[:, :2], 64, 640
@@ -309,7 +309,7 @@ def espacio():
     big = cv.resize(drawing[window], None, fx=6, fy=6, interpolation=cv.INTER_NEAREST)
     save("esp_erosion", big)
     print("base en celdas", 2 * half + 1, "ventana", cw, ch)
-    save("esp_centros", paint_centers(scene.image, free_centers(scene, [], model)), x=.62)
+    save("esp_centros", paint_centers(scene.image, free_centers(scene, [], model)), x=.40)
 
 
 def place(composition, model, wish, angle=None):
@@ -329,8 +329,8 @@ def place(composition, model, wish, angle=None):
 
 
 def oclusion():
-    cases = (("sofa", "Palacete", "estanteria_nogal", (.29, .609), None, dict(x=.30, y=.50, zoom=1.45)),
-             ("lampara", "Salón moderno", "lampara_tripode", (.345, .520), 0., dict(x=.40, y=.50, zoom=1.45)))
+    cases = (("sofa", "Palacete", "estanteria_nogal", (.305, .60), None, dict(x=.30, y=.50, zoom=1.45)),
+             ("lampara", "Salón moderno", "lampara_tripode", (.40, .56), 0., dict(x=.40, y=.50, zoom=1.45)))
     for label, room, model, wish, angle, window in cases:
         composition = Composition(gallery()[room])
         composition.hide_behind_objects()
@@ -359,12 +359,22 @@ def capas():
 
 def salas():
     for room, layout in LAYOUTS.items():
-        plain = {"Luz natural": "luz", "Ático": "atico", "Galería": "galeria"}.get(room, room.lower())
-        zoom = 1.2 if room == "Estudio" else 1.
+        plain = {"Luz natural": "luz", "Ático": "atico", "Zócalo": "zocalo"}.get(room, room.lower())
         image = decorate(gallery()[room], layout).render()
-        save(f"sala_{plain}", image, width=1100, ratio=3 / 2, x=.42 if zoom > 1 else .5, zoom=zoom)
-        save(f"sala_{plain}_vacia", gallery()[room].image, width=1100, ratio=3 / 2,
-             x=.42 if zoom > 1 else .5, zoom=zoom)
+        save(f"sala_{plain}", image, width=1100, ratio=3 / 2)
+        save(f"sala_{plain}_vacia", gallery()[room].image, width=1100, ratio=3 / 2)
+
+
+def focal():
+    """The same sofa with the assumed and the measured focal length."""
+    from tempfile import TemporaryDirectory
+    from scripts.video_demo import with_assumed_focal
+
+    layout = (("sofa_cuero", (.66, .70)),)
+    with TemporaryDirectory() as folder:
+        assumed = with_assumed_focal("Ático", folder)
+    save("foc_supuesta", decorate(assumed, layout).render(), width=1100, ratio=3 / 2)
+    save("foc_medida", decorate(gallery()["Ático"], layout).render(), width=1100, ratio=3 / 2)
 
 
 def quad_lines(image, quads):
@@ -488,7 +498,7 @@ def graficos():
 
 
 FIGURES = (proceso, segmentacion, calibracion, ejes, viviendas, mapas, marcador, espacio, oclusion,
-           capas, salas, registro, graficos)
+           capas, salas, focal, registro, graficos)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

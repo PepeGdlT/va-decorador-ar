@@ -41,7 +41,7 @@ En free_space.py proyectamos el suelo visto desde arriba, restamos bases ya colo
 
 En nyu_1248, prueba una estantería a escala 0,85 y giro 0 en (528, 404). El aviso de choque con la silla o la mesa aparece si al menos ocho puntos observados ocupan cuatro celdas distintas dentro del volumen aproximado del mueble. Puede fallar con patas, huecos, reflejos y objetos ocultos. Tampoco garantiza espacio de paso (ver las pruebas descartadas en [VIVIENDAS.md](VIVIENDAS.md)).
 
-validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor acepta 608 de 630 en las 21 vistas. Los otros 22 están detrás de un objeto que taparía casi todo el mueble. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
+validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor acepta 672 de 690 en las 23 vistas. De los otros 18, 14 están detrás de un objeto que taparía casi todo el mueble y 4 chocarían con un objeto real. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. La focal y la altura del horizonte se estiman en cada foto (`focal.py`) con los puntos de fuga de las paredes y, si las líneas no bastan, con Depth Pro. Antes se suponía 0,62 veces el ancho en todas; muchas son de gran angular (0,40-0,50), y los muebles salían pequeños y torcidos. `evaluar_focal.py` mide el error. Los identificadores están en gallery.py.
 
 ## Pegar a la pared
 
@@ -49,7 +49,7 @@ Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparador
 
 SegFormer marca además ventanas, puertas, pantallas, chimeneas y radiadores. Si la pieza va a tapar uno (más del 6 % de su silueta, `MAX_COVERED` en composition.py), se prueba con las posiciones válidas a menos de 80 cm. Si todas lo tapan, se respeta la elegida y el editor avisa. Las galerías preparadas antes se completan al volver a ejecutar preparar_galeria.py.
 
-Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 719 de 840 peticiones aleatorias encuentran sitio. De las otras 121, 67 no tienen suelo libre suficiente, 53 chocarían con un objeto de la foto y una quedaría casi oculta.
+Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 821 de 920 peticiones aleatorias encuentran sitio. De las otras 99, 52 chocarían con un objeto de la foto, 42 no tienen suelo libre suficiente y 5 caen en una pared más estrecha que el mueble.
 
 ## Visibilidad
 

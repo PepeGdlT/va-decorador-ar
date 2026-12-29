@@ -91,7 +91,12 @@ def vertical_direction(image, intrinsics, initial=(0., -1., 0.), *, max_deg=40):
         return None
     ends = segments.reshape(-1, 4)
     length = np.hypot(ends[:, 2] - ends[:, 0], ends[:, 3] - ends[:, 1])
-    ends, length = ends[length > .03 * max(gray.shape)], length[length > .03 * max(gray.shape)]
+    keep = length > .03 * max(gray.shape)
+    return upright(ends[keep], length[keep], intrinsics, initial, max_deg=max_deg)
+
+
+def upright(ends, length, intrinsics, initial=(0., -1., 0.), *, max_deg=40):
+    """Up direction supported by a set of segments. See ``vertical_direction``."""
     if len(ends) < 6:
         return None
     # Each segment and the optical centre span a plane; vertical lines contain "up".

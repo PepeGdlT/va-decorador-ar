@@ -4,7 +4,7 @@ Responde a la indicación del profesor: centrarse en la parte de visión, con c�
 
 ## Cómo funciona
 
-1. **Cámara.** `K` sale de la focal equivalente del EXIF o de una calibración con ajedrez (`decorador_ar calibrate`, que además corrige la distorsión).
+1. **Cámara.** `K` sale de la focal equivalente del EXIF o de una calibración con ajedrez (`decorador_ar calibrate`, que además corrige la distorsión). Si falta el EXIF, `focal.py` la estima con los puntos de fuga.
 2. **Profundidad.** Depth Anything V2 Metric Indoor. La escala métrica de una red depende de la focal con la que se entrenó (Hypersim), así que se multiplica por `(f / lado corto) / (886,81 / 768)`.
 3. **Vertical.** Punto de fuga de las líneas verticales (LSD + mínimos cuadrados reponderados). No depende de cuánto suelo se vea.
 4. **Planos.** SegFormer da las máscaras. RANSAC ajusta la altura del suelo y después paredes verticales como rectas en la vista de planta. Las láminas paralelas casi coincidentes se fusionan.

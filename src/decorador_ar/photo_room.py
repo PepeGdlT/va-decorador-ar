@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 
 from .depth import estimate_depth, focal_correction
+from .focal import camera as pinhole, estimate_camera
 from .geometry import Camera
 from .manhattan import align_room, horizontal_axes
 from .image_io import read_image
@@ -33,11 +34,17 @@ def exif_intrinsics(path, size):
 
 
 def load_photo(path, calibration=None):
-    """Return the image reduced to MAX_SIDE and its pinhole camera."""
+    """Return the image reduced to MAX_SIDE and its pinhole camera.
+
+    Without calibration or EXIF focal, the camera comes from the vanishing points.
+    """
     image = read_image(path)
     size = image.shape[1::-1]
     if calibration is None:
-        matrix = exif_intrinsics(path, size)
+        try:
+            matrix = exif_intrinsics(path, size)
+        except ValueError:
+            matrix = None
     else:
         camera = Camera.load(calibration)
         if camera.size != size:
@@ -46,6 +53,12 @@ def load_photo(path, calibration=None):
     factor = min(1., MAX_SIDE / max(size))
     small = (round(size[0] * factor), round(size[1] * factor))
     image = cv.resize(image, small, interpolation=cv.INTER_AREA)
+    if matrix is None:
+        ratio, shift = estimate_camera(image)
+        if ratio is None:
+            raise ValueError(f"{Path(path).name} no indica su focal y sus líneas no permiten estimarla. "
+                             "Pasa una calibración .npz.")
+        return image, Camera(pinhole(ratio, image.shape, shift), np.zeros(5), small)
     # Pixel centres: u' = (u + .5) * s - .5.
     sx, sy = small[0] / size[0], small[1] / size[1]
     matrix = np.array([[sx, 0, (sx - 1) / 2], [0, sy, (sy - 1) / 2], [0, 0, 1]]) @ matrix

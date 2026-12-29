@@ -10,7 +10,7 @@ CLEARANCE_M = .02  # skirting board
 MAX_GAP_M = .30
 # Correction of the floor line of a wall. The depth error grows with the distance, and so do the
 # largest shift and the tolerance. The turn is a tangent and the stretch is in camera heights.
-MAX_SHIFT, MAX_TURN, TOLERANCE, STRETCH = .3, .45, .01, .05
+MAX_SHIFT, MAX_TURN, TOLERANCE, STRETCH = .3, .09, .01, .05
 
 
 def has_back(model):

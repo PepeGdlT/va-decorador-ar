@@ -10,6 +10,14 @@ from .raised_surfaces import sharp_units
 from .rectification import select_wall
 
 PHOTOS = {
+    "Zócalo": 6835178,
+    "Miel": 6835181,
+    "Gris": 35419407,
+    "Esquina": 11018247,
+    "Topo": 7601162,
+    "Claraboya": 8031903,
+    "Blanco": 4933250,
+    "Sótano": 4933244,
     "Luz natural": 8583903,
     "Ventanal": 39383570,
     "Roble": 3935327,
@@ -17,16 +25,10 @@ PHOTOS = {
     "Estudio": 8146330,
     "Parqué": 7027845,
     "Patio": 7028101,
-    "Terraza": 8146213,
     "Marfil": 35493911,
     "Ático": 7031603,
     "Salón abierto": 19878541,
-    "Comedor": 19889118,
-    "Doble altura": 6587824,
     "Arena": 8092165,
-    "Loft": 35430098,
-    "Salón blanco": 30211356,
-    "Salón amplio": 35419464,
     "Salón moderno": 30211378,
     "Palacete": 8143678,
     "Chimenea": 8143679,
@@ -53,11 +55,15 @@ def _wall_anchor(pairs, mask, anchor):
     return anchor
 
 
-def load_gallery(root):
+def load_gallery(root, folder=None, titles=None):
+    """Prepared photographs by title. ``folder`` holds the caches, by default those of the editor."""
     scenes = {}
+    folder = folder or root / "data/processed/interiores"
     for title, photo in PHOTOS.items():
+        if titles is not None and title not in titles:
+            continue
         path = root / f"data/raw/interiores/{photo}.jpg"
-        cache = root / f"data/processed/interiores/{photo}.npz"
+        cache = folder / f"{photo}.npz"
         if not path.exists() or not cache.exists():
             continue
         image = read_image(path)
@@ -97,7 +103,7 @@ def load_gallery(root):
             depth_units=depth,
             camera_height_m=camera_height,
         )
-        sharp = root / f"data/processed/interiores/{photo}.pro.npz"
+        sharp = folder / f"{photo}.pro.npz"
         if sharp.exists():
             with np.load(sharp) as data:
                 detail = data["depth"].astype(np.float32)
@@ -114,20 +120,59 @@ def add_openings(image, segmenter, cache):
     np.savez_compressed(cache, **data, openings=np.uint8(masks["openings"]))
 
 
-def prepare_photo(image, segmenter, cache):
-    from .depth import estimate_depth, focal_correction
+def photo_camera(image, learned=None):
+    """Intrinsic matrix from the right angles of the room and, if known, the focal of Depth Pro."""
+    from .focal import DEFAULT_RATIO, camera, estimate_camera
+
+    ratio, shift = estimate_camera(image, learned)
+    return camera(ratio or DEFAULT_RATIO, image.shape, shift)
+
+
+def _small(image):
+    h, w = image.shape[:2]
+    return cv.resize(image, (w // 2, h // 2), interpolation=cv.INTER_AREA)
+
+
+def prepare_photo(image, segmenter, cache, k=None):
+    """Segment a photo, estimate its depth and store the geometry of the room."""
+    from .depth import estimate_depth
+
+    small = _small(image)
+    masks = segmenter.predict(small, supports=True)
+    data = {"wall": np.uint8(masks["wall"][0]), "floor": np.uint8(masks["floor"][0]),
+            "support": np.uint8(masks["support"]), "openings": np.uint8(masks["openings"]),
+            "raw_depth": np.float32(estimate_depth(small))}
+    np.savez_compressed(cache, **data, **_geometry(image, data, photo_camera(image) if k is None else k))
+
+
+def refit_photo(image, cache, k):
+    """Repeat the geometry of a prepared photo with another camera matrix."""
+    from .depth import focal_correction
+
+    with np.load(cache) as stored:
+        data = dict(stored)
+    if "raw_depth" not in data:
+        h, w = image.shape[:2]
+        low = np.diag([data["depth"].shape[1] / w, data["depth"].shape[0] / h, 1.]) @ data["k"]
+        data["raw_depth"] = np.float32(data["depth"] * float(data["camera_height"])
+                                       / focal_correction(low, data["depth"].shape))
+    keep = {key: data[key] for key in ("wall", "floor", "support", "openings", "raw_depth")
+            if key in data}
+    np.savez_compressed(cache, **keep, **_geometry(image, keep, k))
+
+
+def _geometry(image, data, k):
+    from .depth import focal_correction
 
     h, w = image.shape[:2]
-    small = cv.resize(image, (w // 2, h // 2), interpolation=cv.INTER_AREA)
+    small = _small(image)
     sh, sw = small.shape[:2]
-    k = np.array([[0.62 * w, 0, (w - 1) / 2], [0, 0.62 * w, (h - 1) / 2], [0, 0, 1.0]])
     transform = np.array(
         [[sw / w, 0, (sw / w - 1) / 2], [0, sh / h, (sh / h - 1) / 2], [0, 0, 1.0]]
     )
     low = transform @ k
-    masks = segmenter.predict(small, supports=True)
-    wall, floor = masks["wall"][0], masks["floor"][0]
-    depth = estimate_depth(small) * focal_correction(low, small.shape)
+    wall, floor = data["wall"] > 0, data["floor"] > 0
+    depth = data["raw_depth"] * focal_correction(low, small.shape)
     room = fit_room(depth, low, floor, wall, up=vertical_direction(small, low))
     room = align_room(room, horizontal_axes(small, low, room.up), low, depth)
     pairs = room_planes(room, k)
@@ -137,15 +182,5 @@ def prepare_photo(image, segmenter, cache):
     centers = np.rint(
         (np.array(anchors(room, wall, floor)) + 0.5) * [w / sw, h / sh] - 0.5
     )
-    np.savez_compressed(
-        cache,
-        wall=np.uint8(wall),
-        floor=np.uint8(floor),
-        support=np.uint8(masks["support"]),
-        openings=np.uint8(masks["openings"]),
-        depth=np.float32(depth / room.camera_height),
-        camera_height=room.camera_height,
-        k=k,
-        planes=planes,
-        anchors=centers,
-    )
+    return {"depth": np.float32(depth / room.camera_height), "camera_height": room.camera_height,
+            "k": k, "planes": planes, "anchors": centers}
