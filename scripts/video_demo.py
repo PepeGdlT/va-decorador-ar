@@ -2,7 +2,7 @@
 
     python scripts/video_demo.py demo.mp4
 
-Necesita la galería (preparar_galeria.py) y las vistas de NYU (vision_paredes.py nyu --count 32).
+Necesita la galería y sus contornos (preparar_galeria.py, con y sin --contornos).
 """
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -17,8 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition  # noqa: E402
 from decorador_ar.free_space import free_centers, paint_centers  # noqa: E402
 from decorador_ar.gallery import load_gallery  # noqa: E402
-from decorador_ar.photo_room import load_nyu_scenes  # noqa: E402
-from decorador_ar.raised_surfaces import occlusion_depth  # noqa: E402
+from decorador_ar.wall_snap import against_wall  # noqa: E402
 from scripts.muestra_muebles import LAYOUTS, decorate  # noqa: E402
 
 WIDTH, HEIGHT, PHOTO, FPS = 1280, 720, 610, 12
@@ -67,7 +66,7 @@ def free_space():
     scene = load_gallery(ROOT)["Ventanal"]
     h, w = scene.image.shape[:2]
     composition = Composition(scene)
-    title = "¿Dónde cabe un sofá de 203 cm?"
+    title = "Espacio libre para un sofá de 203 cm"
     mask = free_centers(scene, [], "sofa_mostaza", 1., -90)
     green = paint_centers(scene.image, mask)
     yield from [page(scene.image, title, "Foto original")] * FPS
@@ -94,7 +93,7 @@ def turn():
         except ValueError:
             continue
         yield page(composition.render(layer), "Giro sobre el suelo",
-                   "Malla con textura dibujada con nuestro rasterizador en NumPy",
+                   "Malla con textura dibujada con un rasterizador propio en NumPy",
                    ("Giro", (angle + 180) / 360, f"{angle:.0f}°"))
 
 
@@ -115,31 +114,86 @@ def height():
                    ("Altura", t, f"{scene.camera_height_m:.2f} m"))
 
 
-def occlusion():
-    scene = load_nyu_scenes(ROOT, align_walls=True)["nyu_0900"]
-    depth = occlusion_depth(scene)
+def pointer(image, x, y):
+    centre = int(x), int(y)
+    cv.circle(image, centre, 17, (255, 255, 255), 7, cv.LINE_AA)
+    cv.circle(image, centre, 17, (60, 60, 200), 4, cv.LINE_AA)
+    return image
+
+
+def wall():
+    scene = load_gallery(ROOT)["Luz natural"]
+    h, w = scene.image.shape[:2]
     composition = Composition(scene)
-    ys, xs = np.nonzero(scene.masks["floor"][0])
-    for t in swing(9 * FPS):
-        pair = []
+    composition.hide_behind_objects()
+    crooked = composition.render(composition.prepare("floor", "sofa_mostaza", (.47 * w, .79 * h), angle=14))
+    yield from [page(crooked, "Colocación manual", "El sofá queda girado y separado de la pared")] * (2 * FPS)
+    for t in swing(10 * FPS):
+        x, y = (.18 + .74 * t) * w, .7 * h
         try:
-            layer = composition.prepare("floor", "estanteria_nogal", (int(230 + 190 * t), 400))
+            point, angle = against_wall(scene, "sofa_mostaza", (x, y), 1., composition.floor)
+            shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=angle))
         except ValueError:
             continue
-        for occluders in (None, depth):
-            composition.occluders = occluders
-            pair.append(composition.render(layer))
-        yield page(np.hstack(pair), "Qué queda delante del mueble",
-                   "Izquierda, sin oclusión. Derecha, comparando profundidades",
+        yield page(pointer(shown, x, y), "Pegar a la pared",
+                   "El respaldo se alinea con la pared más cercana al cursor",
+                   ("Cursor", t, f"{100 * t:.0f} %"))
+
+
+def hidden_and_not(composition, layer):
+    """The same piece drawn over the photograph and behind the real objects."""
+    occluders, pair = composition.occluders, []
+    for current in (None, occluders):
+        composition.occluders = current
+        pair.append(composition.render(layer))
+    return pair
+
+
+def occlusion():
+    scene = load_gallery(ROOT)["Palacete"]
+    h, w = scene.image.shape[:2]
+    composition = Composition(scene)
+    composition.hide_behind_objects()
+    window = np.s_[int(.06 * h):, :int(.68 * w)]
+    for t in swing(9 * FPS):
+        try:
+            layer = composition.prepare("floor", "estanteria_nogal", ((.36 + .08 * t) * w, .64 * h), angle=90)
+        except ValueError:
+            continue
+        before, after = (image[window] for image in hidden_and_not(composition, layer))
+        after[:, :4] = 255
+        yield page(np.hstack((before, after)), "Muebles detrás de objetos reales",
+                   "Izquierda, dibujado encima. Derecha, oculto por el sofá de la foto",
                    ("Posición", t, f"{100 * t:.0f} %"))
 
 
+def behind():
+    scene = load_gallery(ROOT)["Chimenea"]
+    h, w = scene.image.shape[:2]
+    composition = Composition(scene)
+    composition.hide_behind_objects()
+    _, layer = composition.prepare_near("estanteria_nogal", (.608 * w, .629 * h), snap=True)
+    before, after = hidden_and_not(composition, ("", layer))
+    title = "Muebles detrás de objetos reales"
+    yield from [page(scene.image, title, "Foto original")] * int(1.5 * FPS)
+    yield from [page(before, title, "Sin comparar profundidades, la estantería flota delante")] * (2 * FPS)
+    for t in np.r_[np.linspace(0, 1, 2 * FPS), np.ones(2 * FPS)]:
+        edge = int((.55 + .2 * t) * w)
+        shown = before.copy()
+        shown[:, :edge] = after[:, :edge]
+        if t < 1:
+            shown[:, edge - 2:edge + 2] = 255
+        yield page(shown, title, "Al compararlas, el sofá tapa la parte que queda detrás")
+
+
 def depth_cut():
-    scene = load_nyu_scenes(ROOT, align_walls=True)["nyu_0900"]
-    metres = scene.depth_units * scene.camera_height_m
-    colour = cv.applyColorMap(np.uint8(255 * np.clip(1 - metres / 7, 0, 1)), cv.COLORMAP_VIRIDIS)
+    scene = load_gallery(ROOT)["Chimenea"]
+    metres = scene.occluder_units * scene.camera_height_m
+    near, far = np.percentile(metres, [1, 97])
+    colour = cv.applyColorMap(np.uint8(255 * np.clip((far - metres) / (far - near), 0, 1)),
+                              cv.COLORMAP_VIRIDIS)
     for t in swing(8 * FPS):
-        limit = 1 + 5.5 * t
+        limit = near + (far - near) * t
         cut = np.where((metres < limit)[..., None], scene.image, scene.image // 5)
         yield page(np.hstack((colour, cut)), "Profundidad desde una sola foto",
                    "Izquierda, mapa estimado. Derecha, lo que está más cerca que el corte",
@@ -168,7 +222,7 @@ def rooms_b():
     yield from rooms(("Ático", "Ventanal"))
 
 
-PARTS = (depth_cut, free_space, turn, height, occlusion, rooms_a, rooms_b)
+PARTS = (depth_cut, free_space, wall, occlusion, behind, turn, height, rooms_a, rooms_b)
 
 
 def frames(part):
@@ -178,10 +232,12 @@ def frames(part):
 def main():
     output = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "results/demo.mp4").resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    video = cv.VideoWriter(str(output), cv.VideoWriter_fourcc(*"avc1"), FPS, (WIDTH, HEIGHT))
-    if not video.isOpened():
-        video = cv.VideoWriter(str(output), cv.VideoWriter_fourcc(*"mp4v"), FPS, (WIDTH, HEIGHT))
-    if not video.isOpened():
+    # H.264 plays in every browser. Windows provides the encoder through Media Foundation.
+    for backend, code in ((cv.CAP_MSMF, "H264"), (cv.CAP_ANY, "avc1"), (cv.CAP_ANY, "mp4v")):
+        video = cv.VideoWriter(str(output), backend, cv.VideoWriter_fourcc(*code), FPS, (WIDTH, HEIGHT))
+        if video.isOpened():
+            break
+    else:
         raise SystemExit("OpenCV no puede escribir MP4 en este equipo.")
     count = 0
     cover = page(cv.resize(decorate(load_gallery(ROOT)["Ventanal"], LAYOUTS["Ventanal"]).render(),

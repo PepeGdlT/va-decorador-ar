@@ -143,7 +143,7 @@ Evaluación en otras viviendas (docs/VIVIENDAS.md)
     python scripts/preparar_arkit.py       # una foto por espacio de ARKitScenes, uso no comercial
     python scripts/evaluar_viviendas.py
 
-Vídeo de demostración (galería y NYU preparados)
+Vídeo de demostración (galería preparada, con --contornos)
 
     python scripts/video_demo.py results/demo.mp4
 
