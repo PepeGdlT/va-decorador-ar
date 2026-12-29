@@ -16,6 +16,7 @@ from .image_io import encode_image, write_image
 from .photo_furniture import MODELS, is_product
 from .products import CATALOG, DEFAULT_CAMERA_HEIGHT
 from .raised_surfaces import detect_supports, occlusion_depth
+from .wall_snap import against_wall, has_back
 
 
 ASSETS = Path(__file__).with_name("editor_assets")
@@ -89,6 +90,8 @@ class EditorSession:
             scale, angle = float(data["scale"]), float(data["angle"])
             if not .25 <= scale <= 1.6 or not -180 <= angle <= 180:
                 raise ValueError("Escala o giro fuera de rango.")
+            if data.get("snap") is True and surface == "floor" and name in MODELS:
+                anchor, angle = against_wall(scene, name, anchor, scale)
             pending = composition.prepare(surface, name, anchor, scale=scale, angle=angle,
                                           vertical=data.get("vertical", False), support=support)
             if action == "preview":
@@ -163,6 +166,7 @@ def start_editor(scenes, initial, output):
             elif route == "config":
                 self.json({"rooms": list(scenes), "initial": initial, "choices": CHOICES,
                            "models": list(MODELS),
+                           "backed": [name for name in MODELS if has_back(name)],
                            "products": {name: f"{entry['marca']} · {entry['id']}".removeprefix(" · ")
                                         for name, entry in CATALOG.items()}})
             elif route == "photo":

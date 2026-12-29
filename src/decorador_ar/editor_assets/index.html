@@ -25,6 +25,7 @@
         <label>Superficie <select id="surface"><option value="wall">Pared</option><option value="floor">Suelo</option><option value="raised">En altura</option></select></label>
         <label>Pieza <select id="piece"></select></label>
         <p id="product" hidden></p>
+        <label id="snap-row" class="check" title="Gira la pieza y la arrima a la pared más cercana al cursor" hidden><input id="snap" type="checkbox"> Pegar a la pared</label>
         <section id="space-row" hidden>
           <label class="check"><input id="space" type="checkbox" checked> Ver espacio libre</label>
           <p id="space-note" role="status"></p>
@@ -36,7 +37,7 @@
         <details>
           <summary>Ajustes</summary>
           <label id="scale-row"><span>Escala · <output id="scale-val">1.00×</output></span><input id="scale" type="range" min="0.25" max="1.6" step="0.05" value="1"></label>
-          <label><span>Giro · <output id="angle-val">0°</output></span><input id="angle" type="range" min="-180" max="180" step="1" value="0"></label>
+          <label id="angle-row"><span>Giro · <output id="angle-val">0°</output></span><input id="angle" type="range" min="-180" max="180" step="1" value="0"></label>
           <label id="camera-row" title="Fija la escala de los productos reales. Mídela si puedes: por defecto se estima con la profundidad.">Altura de la cámara (m) <input id="camera" type="number" min="0.3" max="3" step="0.05"></label>
           <label id="vertical-row" class="check" hidden><input id="vertical" type="checkbox"> Alfombra vertical</label>
           <label class="check"><input id="lighting" type="checkbox" checked> Luz y sombra</label>

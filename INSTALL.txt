@@ -46,7 +46,7 @@ Windows:
   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Linux / macOS:
   PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-Deben pasar las 36 pruebas.
+Deben pasar las 38 pruebas.
 
 5. EJECUTAR
 -----------

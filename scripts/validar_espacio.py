@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from decorador_ar.gallery import load_gallery
 from decorador_ar.free_space import free_centers, paint_centers
 from decorador_ar.composition import Composition
+from decorador_ar.wall_snap import against_wall
 
 
 def compare(scene, out):
@@ -26,6 +27,25 @@ def compare(scene, out):
     (out / "ventanal.jpg").write_bytes(
         cv.imencode(".jpg", np.hstack([chair, sofa, view("sofa")]))[1].tobytes()
     )
+
+
+def snapped(views):
+    """Ask for a wall placement at ten random floor points per room and model."""
+    rng = np.random.default_rng(42)
+    models = ("sofa_mostaza", "estanteria_nogal", "aparador_nordico", "mueble_tv")
+    placed = total = 0
+    for scene in views.values():
+        y, x = np.nonzero(scene.masks["floor"][0])
+        for model in models:
+            for i in rng.choice(len(y), 10, replace=False):
+                total += 1
+                try:
+                    point, angle = against_wall(scene, model, (int(x[i]), int(y[i])))
+                    Composition(scene).prepare("floor", model, point, angle=angle)
+                    placed += 1
+                except ValueError:
+                    pass
+    print(f"Pegar a la pared: {placed}/{total} peticiones con sitio.")
 
 
 def main():
@@ -48,6 +68,7 @@ def main():
                     print(name, model, anchor, exc)
     compare(views["Ventanal"], ROOT / "results/espacio")
     print(f"{len(views)} habitaciones. {total-failures}/{total} centros aceptados.")
+    snapped(views)
     if failures or not total:
         raise SystemExit(1)
 

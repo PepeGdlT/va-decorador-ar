@@ -12,20 +12,22 @@ from decorador_ar.composition import Composition  # noqa: E402
 from decorador_ar.free_space import free_centers  # noqa: E402
 from decorador_ar.gallery import load_gallery  # noqa: E402
 from decorador_ar.image_io import write_image  # noqa: E402
+from decorador_ar.wall_snap import against_wall  # noqa: E402
 
-# Habitación: (mueble, punto deseado en fracción de la foto, giro respecto a la pared de referencia)
+# Habitación: (mueble, punto deseado en fracción de la foto, giro respecto a la pared de referencia).
+# Sin giro, el mueble se arrima a la pared más cercana.
 LAYOUTS = {
-    "Ventanal": (("sofa_mostaza", (.40, .68), -90), ("mesa_centro_redonda", (.42, .82), -90),
-                 ("lampara_tripode", (.21, .69), 0), ("sillon_madera", (.72, .82), -20)),
-    "Marfil": (("sofa_azul", (.38, .69), 90), ("mesa_centro", (.38, .85), 90),
-               ("estanteria_nogal", (.64, .68), 90)),
-    "Luz natural": (("aparador_nordico", (.38, .73), 0), ("sillon_petroleo", (.72, .82), -45),
+    "Ventanal": (("sofa_mostaza", (.40, .66), None), ("mesa_centro_redonda", (.42, .82), -90),
+                 ("lampara_tripode", (.22, .70), 0), ("sillon_madera", (.72, .82), -20)),
+    "Marfil": (("sofa_azul", (.50, .67), None), ("mesa_centro", (.50, .86), 90),
+               ("sillon_madera", (.22, .84), 40)),
+    "Luz natural": (("aparador_nordico", (.38, .70), None), ("sillon_petroleo", (.72, .82), -45),
                     ("lampara_tripode", (.58, .70), 0)),
-    "Ático": (("sofa_cuero", (.27, .74), 90), ("mesa_centro_redonda", (.36, .86), 90),
-              ("estanteria_blanca", (.70, .74), 0)),
-    "Roble": (("mesa_comedor", (.50, .82), 0), ("silla_tapizada", (.30, .82), 90),
-              ("silla_tapizada", (.70, .82), -90), ("mueble_tv", (.72, .70), 0)),
-    "Estudio": (("sofa_gris", (.42, .72), 0), ("mesa_centro", (.40, .88), 0),
+    "Ático": (("sofa_cuero", (.27, .72), None), ("mesa_centro_redonda", (.36, .86), 90),
+              ("estanteria_blanca", (.82, .74), None)),
+    "Roble": (("sofa_gris", (.66, .68), None), ("mesa_centro", (.52, .82), 0),
+              ("lampara_tripode", (.44, .64), 0)),
+    "Estudio": (("sofa_cuero", (.80, .76), None), ("mesa_centro", (.50, .84), 0),
                 ("lampara_tripode", (.60, .74), 0)),
 }
 
@@ -33,6 +35,14 @@ LAYOUTS = {
 def decorate(scene, layout):
     composition = Composition(scene)
     for name, wish, angle in layout:
+        if angle is None:
+            point = np.array(wish) * scene.image.shape[1::-1]
+            try:
+                point, turn = against_wall(scene, name, point)
+                composition.add("floor", name, point, angle=turn)
+            except ValueError as error:
+                print(f"  {name}: {error}", flush=True)
+            continue
         mask = free_centers(scene, composition.items, name, 1., angle)
         y, x = np.nonzero(mask)
         if not len(x):

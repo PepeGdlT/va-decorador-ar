@@ -43,6 +43,12 @@ En nyu_1248, prueba una estantería a escala 0,85 y giro 0 en (528, 404). El avi
 
 validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor aceptó 470 de 470 en las 16 vistas. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
 
+## Pegar a la pared
+
+Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparadores y muebles de TV), wall_snap.py elige la pared más cercana al cursor en planta, coloca el respaldo paralelo a ella y separa la pieza entre 2 y 30 cm hasta que toda la base queda sobre suelo visible. Al desmarcarlo vuelven el giro manual y la guía verde. Si la pared está mal estimada, la pieza heredará ese error.
+
+En validar_espacio.py, 552 de 640 peticiones aleatorias encuentran sitio. De las otras 88, 74 no tienen suelo libre suficiente, 9 caen en una pared más estrecha que el mueble y 5 quedan fuera de la foto.
+
 ## Visibilidad
 
 Comparamos la profundidad estimada en la foto y la del mueble en alturas de cámara. En principio, los píxeles que SegFormer llama suelo o pared no tapan nada. SegFormer incluye ahí a menudo patas de silla y huecos de respaldos, así que ahora también cuentan como objeto si su profundidad es menor que el 80 % de la del plano ajustado (`STRUCTURE_MARGIN` en raised_surfaces.py).

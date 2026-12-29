@@ -17,7 +17,11 @@ async function request(action, data) {
 function settings() {
   return {room: room.value, surface: surface.value, piece: piece.value,
     support: Number(support.value), point, scale: Number($('scale').value),
-    angle: Number($('angle').value), vertical: $('vertical').checked, lighting: $('lighting').checked};
+    angle: Number($('angle').value), vertical: $('vertical').checked, snap: snapping(), lighting: $('lighting').checked};
+}
+
+function snapping() {
+  return surface.value === 'floor' && config.models.includes(piece.value) && $('snap').checked;
 }
 
 function options(select, entries, previous = select.value) {
@@ -33,6 +37,7 @@ function firstPoint() {
 function instructions() {
   if (corners) return `Marca las cuatro esquinas del tablero · ${corners.length}/4`;
   if (surface.value === 'raised' && !supportInfo()) return 'Detecta un apoyo o coloca primero un mueble con tablero.';
+  if (snapping()) return 'Acerca el cursor a una pared. La pieza se arrima a ella.';
   return 'Mueve la pieza con el cursor. Haz clic para colocarla.';
 }
 
@@ -58,12 +63,14 @@ function updateSpace() {
   spaceMap = null;
   drawOutline();
   const available = surface.value === 'floor' && config.models.includes(piece.value);
-  $('space-row').hidden = !available;
+  $('snap-row').hidden = !available;
+  $('angle-row').hidden = snapping();
+  $('space-row').hidden = !available || snapping();
   const note = $('space-note');
   $('scale-val').textContent = Number($('scale').value).toFixed(2) + '×';
   $('angle-val').textContent = $('angle').value + '°';
   note.textContent = '';
-  if (!available || !$('space').checked) return;
+  if (!available || snapping() || !$('space').checked) return;
   note.textContent = 'Calculando huecos…';
   spaceTimer = setTimeout(async () => {
     try {
@@ -246,7 +253,9 @@ stage.addEventListener('keydown', event => {
   }
 });
 
-function selectPieces() { options(piece, config.choices[surface.value]); }
+function snapByDefault() { $('snap').checked = config.backed.includes(piece.value); }
+function selectPieces() { options(piece, config.choices[surface.value]); snapByDefault(); }
+$('snap').addEventListener('change', () => { hideDraft(); updateSpace(); status.textContent = instructions(); preview(); });
 room.addEventListener('change', async () => {
   corners = null;
   $('mark').textContent = 'Marcar tablero';
@@ -259,7 +268,7 @@ surface.addEventListener('change', async () => {
   selectPieces();
   if (await change('state', {}, {reset: true})) preview();
 });
-piece.addEventListener('change', async () => { if (await change()) preview(); });
+piece.addEventListener('change', async () => { snapByDefault(); if (await change()) preview(); });
 support.addEventListener('change', () => { hideDraft(); point = firstPoint(); drawOutline(); preview(); });
 for (const id of ['scale', 'angle', 'vertical']) $(id).addEventListener('input', () => { hideDraft(); updateSpace(); preview(); });
 $('lighting').addEventListener('change', async () => { if (await change('state', {}, {reload: true})) preview(); });

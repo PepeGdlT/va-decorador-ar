@@ -11,6 +11,7 @@ from decorador_ar.photo_furniture import model_size
 from decorador_ar.products import CATALOG, Mesh, load_mesh, tangent_frame
 from decorador_ar.rectification import room_planes
 from decorador_ar.textured import draw_textured, rasterize
+from decorador_ar.wall_snap import against_wall, has_back
 
 
 def room(height=1.25):
@@ -93,6 +94,35 @@ class ProductsTest(unittest.TestCase):
         composition.occluders = np.full(scene.image.shape[:2], .1, np.float32)
         scene.masks["floor"] = (np.zeros((360, 480), bool), None)
         np.testing.assert_array_equal(composition.render(lighting=False), scene.image)
+
+    def test_snapped_furniture_is_parallel_and_close_to_its_wall(self):
+        scene = room()
+        scene.masks["floor"][0][217:] = True
+        # Click near the back wall (z = 8) and near the right-hand one (x = 4).
+        for click, wall_axis, wall_at in (((240, 224), 2, 8.), ((425, 226), 0, 4.)):
+            point, angle = against_wall(scene, "sofa_mostaza", click)
+            _, layer = Composition(scene).prepare("floor", "sofa_mostaza", point, angle=angle)
+            rotation = cv.Rodrigues(layer.pose.rotation)[0]
+            back = rotation[:, 1]
+            self.assertAlmostEqual(back[wall_axis], 1., places=5)
+            half = model_size("sofa_mostaza", 1., 1.25)[1] / 2
+            gap = wall_at - (layer.pose.translation[wall_axis, 0] + half)
+            self.assertGreater(gap * 1.25, .01)
+            self.assertLess(gap * 1.25, .1)
+
+    def test_editor_snaps_only_when_asked(self):
+        editor = EditorSession({"a": room()}, ".")
+        data = {"room": "a", "surface": "floor", "piece": "estanteria_nogal", "point": [240, 235],
+                "scale": 1, "angle": 30}
+        editor.rooms["a"].scene.masks["floor"][0][217:] = True
+        editor.dispatch("add", data)
+        rotation = cv.Rodrigues(editor.rooms["a"].items[0][1].pose.rotation)[0]
+        self.assertLess(rotation[2, 1], .9)
+        editor.dispatch("remove", {**data, "index": 0})
+        self.assertTrue(has_back("estanteria_nogal") and not has_back("mesa_centro"))
+        editor.dispatch("add", {**data, "snap": True})
+        rotation = cv.Rodrigues(editor.rooms["a"].items[0][1].pose.rotation)[0]
+        self.assertAlmostEqual(rotation[2, 1], 1., places=5)
 
     def test_editor_keeps_real_products_at_real_size(self):
         editor = EditorSession({"a": room()}, ".")
