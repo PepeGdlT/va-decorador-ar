@@ -2,6 +2,7 @@
 
     python scripts/preparar_arkit.py        # descarga una foto por espacio
     python scripts/evaluar_viviendas.py
+    python scripts/evaluar_viviendas.py --contornos   # antes, para incluir Depth Pro (1 min por foto)
 
 Con estas fotos solo se ha elegido el margen de las oclusiones, usando una de cada dos. La referencia es la profundidad del
 escáner láser y la vertical del teléfono. El estimador solo recibe la foto y su focal.
@@ -22,7 +23,8 @@ from decorador_ar.notebook_workflow import Scene  # noqa: E402
 from decorador_ar.planes import (anchors, fit_room, pixel_rays, room_planes,  # noqa: E402
                                  vertical_direction)
 from scripts.evaluar_planos import compare  # noqa: E402
-from scripts.vision_oclusiones import score, summary  # noqa: E402
+from scripts.preparar_galeria import sharp_depth  # noqa: E402
+from scripts.vision_oclusiones import scores, summary, variants  # noqa: E402
 from scripts.vision_paredes import predictions  # noqa: E402
 
 DATA = ROOT / "data/raw/arkitscenes"
@@ -98,15 +100,22 @@ def evaluate(name, image, truth):
 def main():
     for folder in (CACHE, OUT):
         folder.mkdir(parents=True, exist_ok=True)
-    rows, hidden, before = [], [], []
+    if "--contornos" in sys.argv[1:]:
+        paths = sorted(DATA.glob("*.npz"))
+        return sharp_depth((path.with_suffix(".png"), CACHE / f"{path.stem}.pro.npz")
+                           for path in paths[1::2] + paths[::2])
+    rows, hidden = [], {}
     for name, image, truth in homes():
         row, room = evaluate(name, image, truth)
         rows.append(row)
         if room is not None:
             write_image(OUT / f"{name}.jpg", draw_room(image, room, truth["k"]))
             scene = home_scene(name, image, truth["k"], room)
-            hidden.append(score(scene, truth["depth"], float(truth["height"])))
-            before.append(score(scene, truth["depth"], float(truth["height"]), previous=True))
+            path = CACHE / f"{name}.pro.npz"
+            sharp = np.load(path)["depth"].astype(np.float32) if path.exists() else None
+            for variant, counts in scores(scene, truth["depth"], float(truth["height"]),
+                                          variants(scene, sharp)).items():
+                hidden.setdefault(variant, []).append((len(rows) - 1, counts))
     if not rows:
         raise SystemExit("Ejecuta antes scripts/preparar_arkit.py")
     fields = list(dict.fromkeys(key for row in rows for key in row))
@@ -127,9 +136,11 @@ def main():
     change = np.array([row["pared_deg_ejes"] - row["pared_deg_antes"] for row in both])
     lines.append(f"paredes: mejoran {(change < -1e-6).sum()}, igual {(abs(change) <= 1e-6).sum()}, "
                  f"empeoran {(change > 1e-6).sum()}")
-    for part, chosen in (("desarrollo", slice(0, None, 2)), ("reserva", slice(1, None, 2))):
-        for title, counts in (("solo etiquetas", before), ("etiquetas y planos", hidden)):
-            lines.append(f"Oclusiones en {part}, {title}\n{summary(counts[chosen])}")
+    for parity, part in enumerate(("desarrollo", "reserva")):
+        for title, counts in hidden.items():
+            chosen = [row for index, row in counts if index % 2 == parity]
+            if chosen:
+                lines.append(f"Oclusiones en {part}, {title}\n{summary(chosen)}")
     (OUT / "resumen.txt").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 

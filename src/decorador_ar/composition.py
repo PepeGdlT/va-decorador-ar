@@ -7,9 +7,14 @@ import numpy as np
 from .catalog import ART, RUGS, texture
 from .photo_furniture import (MODELS, FurnitureLayer, Support, is_product, prepare_furniture,
                               render_furniture_layers)
-from .placement import composite
+from .free_space import free_centers, possible_collision
+from .placement import composite, polygon_coverage
 from .products import CATALOG, label as product_label
+from .raised_surfaces import occlusion_depth, usable_floor
+from .wall_snap import against_wall
 from .supported_objects import ACCESSORIES, mark_support, prepare_accessory
+
+MAX_HIDDEN = .65  # share of a piece that real objects may cover
 
 CHOICES = {
     "wall": tuple((name.capitalize(), name) for name in ART),
@@ -32,8 +37,28 @@ class Composition:
     def __init__(self, scene):
         self.scene = scene
         self.occluders = None
+        self._floor = None, None  # occluders they were computed with, and the mask
         self.items: list[tuple[str, FlatLayer | FurnitureLayer | Support]] = []
         self.detected_supports: tuple[Support, ...] = ()
+
+    @property
+    def floor(self):
+        """Pixels where furniture may stand. Grows behind real objects when they can hide it."""
+        return self._floors()[1]
+
+    def _floors(self):
+        if self.occluders is None or not self.scene.planes:
+            return (self.scene.masks["floor"][0],) * 2
+        if self._floor[0] is not self.occluders:
+            self._floor = self.occluders, usable_floor(self.scene, self.occluders)
+        return self._floor[1]
+
+    def hide_behind_objects(self, enabled=True):
+        self.occluders = occlusion_depth(self.scene) if enabled else None
+
+    def free_centers(self, model, scale=1., angle=0.):
+        return free_centers(self.scene, self.items, model, scale, angle,
+                            floor=self.floor, occluders=self.occluders)
 
     def supports(self):
         for support in self.detected_supports:
@@ -58,10 +83,12 @@ class Composition:
         elif name in MODELS:
             wall, floor = self.scene.reference_planes
             layer = prepare_furniture(
-                self.scene.masks["floor"][0], floor, wall, self.scene.intrinsics, anchor,
+                self.floor, floor, wall, self.scene.intrinsics, anchor,
                 model=name, scale=scale, yaw=angle,
                 camera_height_m=self.scene.camera_height_m,
             )
+            if self.occluders is not None:
+                self._check_hidden(layer, name, scale)
         else:
             asset = texture(surface, name)
             if surface == "floor" and vertical:
@@ -78,6 +105,57 @@ class Composition:
             surface, "Mueble" if name in MODELS else "Alfombra"
         )
         return f"{label} · {name.replace('_', ' ')}", layer
+
+    def prepare_near(self, name, anchor, *, scale=1., angle=0., snap=False):
+        """Furniture at the valid position closest to the anchor, up to 80 cm away."""
+        def attempt(point):
+            turn = angle
+            if snap:
+                point, turn = against_wall(self.scene, name, point, scale, self.floor)
+            return self.prepare("floor", name, point, scale=scale, angle=turn)
+
+        try:
+            return attempt(anchor)
+        except ValueError as error:
+            reason = error
+        _, floor = self.scene.reference_planes
+        axes = np.linalg.inv(self.scene.intrinsics) @ floor.to_image[:, :2]
+        start = floor.coordinates([anchor])[0]
+        unit = (self.scene.camera_height_m or 1.5) * np.linalg.norm(axes, axis=0)
+        height, width = self.scene.image.shape[:2]
+        for metres in (.15, .3, .5, .8):
+            for theta in np.arange(4 if snap else 8) * (np.pi / 2 if snap else np.pi / 4):
+                point = floor.to_image @ [*(start + metres * np.array([np.cos(theta), np.sin(theta)]) / unit), 1]
+                if point[2] <= .05:
+                    continue
+                pixel = point[:2] / point[2]
+                if not (0 <= pixel[0] < width and 0 <= pixel[1] < height):
+                    continue
+                try:
+                    return attempt(tuple(map(float, pixel)))
+                except ValueError:
+                    continue
+        raise reason
+
+    def _check_hidden(self, layer, name, scale):
+        """A base that is not fully in sight must not touch the object that hides it.
+
+        When all of it is on visible floor the editor only warns, since the depth may be off.
+        """
+        if (polygon_coverage(layer.footprint, self._floors()[0]) < .96
+                and possible_collision(self.scene, layer, name, scale, self.occluders)):
+            raise ValueError("Ahí chocaría con un objeto de la foto.")
+        points = np.vstack([part[0] for part in layer.parts])
+        low, high = points.min(axis=0), points.max(axis=0)
+        corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1])
+                            for z in (low[2], high[2])])
+        outline = cv.convexHull(np.float32(layer.pose.project(corners, layer.camera)))
+        drawn = cv.fillConvexPoly(np.zeros(self.occluders.shape, np.uint8),
+                                  np.rint(outline).astype(np.int32), 1) > 0
+        distance = layer.pose.camera_points([(low + high) / 2]).ravel()[2]
+        hidden = drawn & (self.occluders > 0) & (self.occluders < distance)
+        if np.count_nonzero(hidden) > MAX_HIDDEN * np.count_nonzero(drawn):
+            raise ValueError("Ahí quedaría casi todo oculto detrás de un objeto.")
 
     def add(self, surface, name, anchor, **options):
         self.items.append(self.prepare(surface, name, anchor, **options))
@@ -100,6 +178,6 @@ class Composition:
                 composite(output, layer.asset, layer.quad,
                           self.scene.masks[layer.surface][0], layer.surface)
         if furniture:
-            output = render_furniture_layers(output, self.scene.masks["floor"][0], furniture,
+            output = render_furniture_layers(output, self._floors()[0], furniture,
                                              lighting=lighting, depth_map=self.occluders)
         return output

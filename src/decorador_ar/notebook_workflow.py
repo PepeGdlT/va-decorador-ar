@@ -29,6 +29,7 @@ class Scene:
     intrinsics: np.ndarray
     depth_units: np.ndarray | None = None  # axial depth in camera heights
     camera_height_m: float | None = None
+    occluder_units: np.ndarray | None = None  # sharper depth, only to hide furniture
 
     @property
     def reference_planes(self):

@@ -1,13 +1,20 @@
-"""Descarga y prepara los interiores de Pexels para el editor."""
+"""Descarga y prepara los interiores de Pexels para el editor.
+
+    python scripts/preparar_galeria.py
+    python scripts/preparar_galeria.py --contornos
+
+La segunda orden guarda además la profundidad de Depth Pro, que recorta mejor los objetos
+situados delante de un mueble. Tarda en torno a un minuto por foto y ocupa unos 9 GB de RAM.
+"""
 
 from pathlib import Path
 import sys
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.gallery import PHOTOS, prepare_photo
 from decorador_ar.image_io import read_image
 from decorador_ar.photo import Segmenter
@@ -17,6 +24,31 @@ def has_scale(path):
     """Caches made before the real products lack the camera height in metres."""
     with np.load(path) as data:
         return "camera_height" in data
+
+
+def sharp_depth(pairs):
+    """Depth Pro map of every (photo, output) pair that is still missing."""
+    import torch
+    from PIL import Image
+    from transformers import AutoImageProcessor, AutoModelForDepthEstimation
+    from scripts.comparar_profundidad import MODELS
+
+    _, model_id, revision = MODELS["pro"]
+    processor = model = None
+    for source, target in pairs:
+        if target.exists() or not source.exists():
+            continue
+        if model is None:
+            processor = AutoImageProcessor.from_pretrained(model_id, revision=revision, use_fast=True)
+            model = AutoModelForDepthEstimation.from_pretrained(
+                model_id, revision=revision, dtype=torch.float32).eval()
+        image = read_image(source)
+        inputs = processor(images=Image.fromarray(image[:, :, ::-1]), return_tensors="pt")
+        with torch.inference_mode():
+            result = processor.post_process_depth_estimation(
+                model(**inputs), target_sizes=[image.shape[:2]])[0]
+        np.savez_compressed(target, depth=result["predicted_depth"].squeeze().numpy().astype(np.float16))
+        print(target.name, flush=True)
 
 
 def main():
@@ -30,10 +62,11 @@ def main():
         target = cache / f"{pid}.npz"
         try:
             if not source.exists():
-                with urlopen(
-                    f"https://images.pexels.com/photos/{pid}/pexels-photo-{pid}.jpeg?w=1600&h=1200&fit=max",
-                    timeout=30,
-                ) as r:
+                url = (f"https://images.pexels.com/photos/{pid}/pexels-photo-{pid}.jpeg"
+                       "?w=1600&h=1200&fit=max")
+                # Pexels rejects the default urllib identifier.
+                request = Request(url, headers={"User-Agent": "decorador-ar/1.0"})
+                with urlopen(request, timeout=30) as r:
                     source.write_bytes(r.read())
             if not target.exists() or not has_scale(target):
                 segmenter = segmenter or Segmenter()
@@ -45,3 +78,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if "--contornos" in sys.argv[1:]:
+        sharp_depth((ROOT / f"data/raw/interiores/{pid}.jpg",
+                     ROOT / f"data/processed/interiores/{pid}.pro.npz") for pid in PHOTOS.values())

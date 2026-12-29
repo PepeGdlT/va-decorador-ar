@@ -21,9 +21,8 @@ from decorador_ar.gallery import load_gallery  # noqa: E402
 from decorador_ar.image_io import read_image, write_image  # noqa: E402
 from decorador_ar.manhattan import align_room, horizontal_axes  # noqa: E402
 from decorador_ar.photo_furniture import ground_pose, model_size  # noqa: E402
-from decorador_ar.photo_room import load_nyu_scenes  # noqa: E402
 from decorador_ar.planes import fit_room, pixel_rays, vertical_direction  # noqa: E402
-from decorador_ar.raised_surfaces import occlusion_depth  # noqa: E402
+from decorador_ar.wall_snap import against_wall  # noqa: E402
 from scripts.muestra_muebles import LAYOUTS, decorate  # noqa: E402
 
 # BGR. Suelo en verde y paredes en azul, naranja, violeta y cian en todas las figuras.
@@ -313,28 +312,49 @@ def espacio():
     save("esp_centros", paint_centers(scene.image, free_centers(scene, [], model)), x=.62)
 
 
-def place(scene, model, wish, angle=0.):
-    composition = Composition(scene)
-    ys, xs = np.nonzero(scene.masks["floor"][0])
+def place(composition, model, wish, angle=None):
+    """Valid position nearest to the wish. Without an angle the piece goes against a wall."""
+    scene = composition.scene
+    ys, xs = np.nonzero(composition.floor)
     target = np.array(wish) * scene.image.shape[1::-1]
-    for i in np.argsort(np.hypot(xs - target[0], ys - target[1]))[::60][:150]:
+    for i in np.argsort(np.hypot(xs - target[0], ys - target[1]))[::60][:300]:
+        point, turn = (int(xs[i]), int(ys[i])), angle
         try:
-            return composition, composition.prepare("floor", model, (int(xs[i]), int(ys[i])), angle=angle)
+            if angle is None:
+                point, turn = against_wall(scene, model, point, 1., composition.floor)
+            return composition.prepare("floor", model, point, angle=turn)
         except ValueError:
             continue
     raise ValueError("No cabe")
 
 
 def oclusion():
-    nyu = load_nyu_scenes(ROOT, align_walls=True)
-    cases = (("loft", gallery()["Loft"], "estanteria_nogal", (.76, .72), dict(x=.80, y=.62, zoom=1.25)),
-             ("cocina", nyu["nyu_0900"], "estanteria_nogal", (.60, .88), dict(x=.70, y=.6, zoom=1.35)))
-    for label, scene, model, wish, window in cases:
-        composition, layer = place(scene, model, wish)
-        save(f"ocl_{label}_foto", scene.image, **window)
-        for mode, depth in (("sin", None), ("con", occlusion_depth(scene))):
-            composition.occluders = depth
-            save(f"ocl_{label}_{mode}", composition.render(layer), **window)
+    cases = (("sofa", "Palacete", "estanteria_nogal", (.27, .60), None, dict(x=.30, y=.55, zoom=1.45)),
+             ("chimenea", "Chimenea", "estanteria_nogal", (.608, .629), None, dict(x=.62, y=.6, zoom=1.5)))
+    for label, room, model, wish, angle, window in cases:
+        composition = Composition(gallery()[room])
+        composition.hide_behind_objects()
+        layer = place(composition, model, wish, angle)
+        save(f"ocl_{label}_foto", composition.scene.image, **window)
+        save(f"ocl_{label}_con", composition.render(layer), **window)
+        composition.hide_behind_objects(False)
+        save(f"ocl_{label}_sin", composition.render(layer), **window)
+
+
+def capas():
+    """Depth maps used to hide furniture, and the floor recovered behind the objects."""
+    scene, window = gallery()["Comedor clásico"], dict(x=.38, y=.62, zoom=1.35)
+    composition = Composition(scene)
+    composition.hide_behind_objects()
+    seen, usable = composition._floors()
+    low, high = np.percentile(scene.occluder_units, [1, 97])
+    save("capas_foto", scene.image, **window)
+    save("capas_small", colour_depth(scene.depth_units, low, high), **window)
+    save("capas_pro", colour_depth(scene.occluder_units, low, high), **window)
+    floor = scene.image.copy()
+    tint(floor, seen, FLOOR)
+    tint(floor, usable & ~seen, WALLS[1])
+    save("capas_suelo", floor, **window)
 
 
 def salas():
@@ -468,7 +488,7 @@ def graficos():
 
 
 FIGURES = (proceso, segmentacion, calibracion, ejes, viviendas, mapas, marcador, espacio, oclusion,
-           salas, registro, graficos)
+           capas, salas, registro, graficos)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

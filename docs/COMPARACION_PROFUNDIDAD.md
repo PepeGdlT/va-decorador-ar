@@ -21,7 +21,7 @@ Si se interrumpe una predicción, `--continuar` salta las fotos ya calculadas. L
 | Error de tamaño del mueble (%) | **5,7** | 6,5 | 10,9 | 8,4 |
 | Ángulo de pared (°) | 3,60 | 3,22 | 3,74 | **3,04** |
 | Distancia a la pared (%) | 10,7 | 9,4 | 8,7 | **6,9** |
-| Error de recorte (%, sin oclusión 4,36) | 2,20 | 1,67 | **1,18** | 1,25 |
+| Error de recorte (%, sin oclusión 4,36) | 2,25 | 1,77 | **1,28** | 1,33 |
 | **ZInD, 20 vistas** | | | | |
 | AbsRel | 0,113 | 0,141 | **0,102** | 0,106 |
 | AbsRel de forma | 0,046 | 0,040 | 0,049 | **0,022** |
@@ -36,7 +36,7 @@ Si se interrumpe una predicción, `--continuar` salta las fotos ya calculadas. L
 
 ## Cautelas
 
-- ZoeDepth se ajustó con NYU: 14 de las 32 fotos están en su entrenamiento. En las 18 de prueba su error de recorte es del 1,59 %, frente al 1,69 % de Depth Pro, el 2,15 % de Base y el 3,10 % de Small.
+- ZoeDepth se ajustó con NYU: 14 de las 32 fotos están en su entrenamiento. En las 18 de prueba su error de recorte es del 1,71 %, frente al 1,77 % de Depth Pro, el 2,25 % de Base y el 3,17 % de Small.
 - Todos se corrigen con la focal conocida. Depth Pro también estima la focal: su error mediano es del 0,2 % en NYU y del 33 % en ZInD, cuyas vistas proceden de un panorama.
 - Kinect apenas mide patas y barrotes. ZoeDepth los difumina y la tabla no lo penaliza.
 - Los tiempos se tomaron con otras tareas abiertas. Sirven para comparar órdenes de magnitud.

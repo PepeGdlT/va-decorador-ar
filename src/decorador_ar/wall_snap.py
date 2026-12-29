@@ -21,7 +21,7 @@ def _floor_frames(scene):
         yield start, right / np.linalg.norm(right), inward / np.linalg.norm(inward), floor.width
 
 
-def against_wall(scene, model, anchor, scale=1.):
+def against_wall(scene, model, anchor, scale=1., floor=None):
     """Return the image point and the turn that leave ``model`` against the nearest wall.
 
     The fitted floor line may be some centimetres off. The piece is moved away from it only
@@ -61,7 +61,7 @@ def against_wall(scene, model, anchor, scale=1.):
         if not (0 <= pixel[0] < wide and 0 <= pixel[1] < height):
             continue
         try:
-            prepare_furniture(scene.masks["floor"][0], reference_floor, reference_wall,
+            prepare_furniture(scene.masks["floor"][0] if floor is None else floor, reference_floor, reference_wall,
                               scene.intrinsics, pixel, model=model, scale=scale, yaw=angle,
                               camera_height_m=scene.camera_height_m)
         except ValueError as error:

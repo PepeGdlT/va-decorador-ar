@@ -11,12 +11,12 @@ from urllib.parse import parse_qs, urlsplit
 import cv2 as cv
 
 from .composition import CHOICES, Composition
-from .free_space import free_centers, possible_collision
+from .free_space import possible_collision
+from .wall_snap import has_back
 from .image_io import encode_image, write_image
 from .photo_furniture import MODELS, is_product
 from .products import CATALOG, DEFAULT_CAMERA_HEIGHT
-from .raised_surfaces import detect_supports, occlusion_depth
-from .wall_snap import against_wall, has_back
+from .raised_surfaces import detect_supports
 
 
 ASSETS = Path(__file__).with_name("editor_assets")
@@ -25,6 +25,9 @@ ASSETS = Path(__file__).with_name("editor_assets")
 class EditorSession:
     def __init__(self, scenes, output):
         self.rooms = {name: Composition(scene) for name, scene in scenes.items()}
+        for composition in self.rooms.values():
+            if getattr(composition.scene, "occluder_units", None) is not None:
+                composition.hide_behind_objects()
         self.output = Path(output)
         self.scanned = set()
         self.frames = {}
@@ -50,7 +53,7 @@ class EditorSession:
         if action == "occlusion":
             if not isinstance(data.get("enabled"), bool):
                 raise ValueError("Activa o desactiva la oclusión.")
-            composition.occluders = occlusion_depth(scene) if data["enabled"] else None
+            composition.hide_behind_objects(data["enabled"])
         if action == "height":
             height = float(data["metres"])
             if not .3 <= height <= 3:
@@ -68,7 +71,7 @@ class EditorSession:
         if action == "space":
             if surface != "floor" or name not in MODELS:
                 raise ValueError("Elige un mueble de suelo.")
-            mask = free_centers(scene, composition.items, name, float(data["scale"]), float(data["angle"]))
+            mask = composition.free_centers(name, float(data["scale"]), float(data["angle"]))
             if not mask.any():
                 raise ValueError("Sin hueco completo visible. Prueba otra escala o giro.")
             overlay = cv.cvtColor(mask, cv.COLOR_GRAY2BGRA)
@@ -90,16 +93,18 @@ class EditorSession:
             scale, angle = float(data["scale"]), float(data["angle"])
             if not .25 <= scale <= 1.6 or not -180 <= angle <= 180:
                 raise ValueError("Escala o giro fuera de rango.")
-            if data.get("snap") is True and surface == "floor" and name in MODELS:
-                anchor, angle = against_wall(scene, name, anchor, scale)
-            pending = composition.prepare(surface, name, anchor, scale=scale, angle=angle,
-                                          vertical=data.get("vertical", False), support=support)
+            if surface == "floor" and name in MODELS:
+                pending = composition.prepare_near(name, anchor, scale=scale, angle=angle,
+                                                   snap=data.get("snap") is True)
+            else:
+                pending = composition.prepare(surface, name, anchor, scale=scale, angle=angle,
+                                              vertical=data.get("vertical", False), support=support)
             if action == "preview":
                 base = self.frame(composition, frame_key)
                 draft = composition.render(pending, lighting=lighting)
                 return encode_image(cv.addWeighted(base, .25, draft, .75, 0), ".jpg")
             if (surface == "floor" and name in MODELS and
-                    possible_collision(scene, pending[1], name, scale)):
+                    possible_collision(scene, pending[1], name, scale, composition.occluders)):
                 warning = "Posible choque con un objeto de la foto. Revisa la posición."
             composition.items.append(pending)
         if action in {"add", "remove", "occlusion"}:

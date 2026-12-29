@@ -6,6 +6,8 @@ from .image_io import read_image
 from .notebook_workflow import Scene
 from .planes import anchors, fit_room, room_planes, vertical_direction
 from .manhattan import align_room, horizontal_axes
+from .raised_surfaces import match_floor
+from .rectification import select_wall
 
 PHOTOS = {
     "Luz natural": 8583903,
@@ -24,7 +26,31 @@ PHOTOS = {
     "Arena": 8092165,
     "Loft": 35430098,
     "Salón blanco": 30211356,
+    "Salón amplio": 35419464,
+    "Salón moderno": 30211378,
+    "Palacete": 8143678,
+    "Chimenea": 8143679,
+    "Comedor clásico": 8143700,
 }
+
+
+def _wall_anchor(pairs, mask, anchor):
+    """Keep the stored anchor if it lies on a fitted wall. Otherwise take the inmost pixel that does."""
+    try:
+        select_wall(pairs, anchor)
+        return anchor
+    except ValueError:
+        pass
+    distance = cv.distanceTransform(np.pad(np.uint8(mask), 1), cv.DIST_L2, 5)[1:-1, 1:-1]
+    y, x = np.mgrid[20:mask.shape[0]:40, 20:mask.shape[1]:40].reshape(2, -1)
+    for index in np.argsort(-distance[y, x]):
+        point = int(x[index]), int(y[index])
+        try:
+            select_wall(pairs, point)
+            return point
+        except ValueError:
+            continue
+    return anchor
 
 
 def load_gallery(root):
@@ -62,13 +88,18 @@ def load_gallery(root):
             image,
             masks,
             pairs,
-            tuple(map(int, wall_anchor)),
+            _wall_anchor(pairs, masks["wall"][0], tuple(map(int, wall_anchor))),
             tuple(map(int, floor_anchor)),
             0.4,
             k,
             depth_units=depth,
             camera_height_m=camera_height,
         )
+        sharp = root / f"data/processed/interiores/{photo}.pro.npz"
+        if sharp.exists():
+            with np.load(sharp) as data:
+                detail = data["depth"].astype(np.float32)
+            scenes[title].occluder_units = match_floor(scenes[title], detail)
     return scenes
 
 

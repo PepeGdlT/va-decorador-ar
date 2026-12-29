@@ -11,7 +11,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition
 from decorador_ar.render import draw_furniture_depth
 from decorador_ar.photo_room import load_nyu_scenes
-from decorador_ar.raised_surfaces import occlusion_depth
+from decorador_ar.raised_surfaces import match_floor, occlusion_depth
 from decorador_ar.image_io import write_image
 
 
@@ -58,16 +58,29 @@ def labelled_objects(scene):
     return np.where(structure, 0, scene.depth_units).astype(np.float32)
 
 
-def score(scene, measured, height_m, *, previous=False):
+def variants(scene, sharp=None):
+    """Occlusion maps to compare. ``sharp`` is the raw depth of Depth Pro, if there is one."""
+    maps = {"etiquetas": labelled_objects(scene), "planos": occlusion_depth(scene)}
+    if sharp is not None:
+        scene.occluder_units = match_floor(scene, sharp)
+        maps["contornos"] = occlusion_depth(scene)
+        scene.occluder_units = None
+    return maps
+
+
+def score(scene, measured, height_m):
+    return scores(scene, measured, height_m, {"planos": occlusion_depth(scene)})["planos"]
+
+
+def scores(scene, measured, height_m, maps):
     """Fixed grid, independent of preview selection. Reference only after placement.
 
     The shelf is sized in camera heights, so the sensor depth is divided by the measured
     height ``height_m``. The error of our own scale is evaluated apart (validar_escala.py).
     """
     composition = Composition(scene)
-    depth = labelled_objects(scene) if previous else occlusion_depth(scene)
-    height, width = depth.shape
-    counts = dict(placements=0, valid=0, tp=0, fp=0, fn=0)
+    height, width = measured.shape
+    counts = {name: dict(placements=0, valid=0, tp=0, fp=0, fn=0) for name in maps}
     for y in (np.arange(260, 451, 48) * height / 480).astype(int):
         for x in (np.arange(60, 581, 72) * width / 640).astype(int):
             if not scene.masks["floor"][0][y, x]:
@@ -78,8 +91,7 @@ def score(scene, measured, height_m, *, previous=False):
                 )
             except ValueError:
                 continue
-            counts["placements"] += 1
-            buf = np.zeros(depth.shape, np.float32)
+            buf = np.zeros(measured.shape, np.float32)
             draw_furniture_depth(
                 scene.image.copy(),
                 layer.parts,
@@ -92,11 +104,14 @@ def score(scene, measured, height_m, *, previous=False):
             ratio = measured * buf / height_m
             valid &= np.abs(ratio - 1) > 0.05
             ref = ratio < 1
-            pred = (depth > 0) & (depth * buf <= 1)
-            counts["valid"] += np.count_nonzero(valid)
-            counts["tp"] += np.count_nonzero(valid & ref & pred)
-            counts["fp"] += np.count_nonzero(valid & ~ref & pred)
-            counts["fn"] += np.count_nonzero(valid & ref & ~pred)
+            for name, depth in maps.items():
+                pred = (depth > 0) & (depth * buf <= 1)
+                row = counts[name]
+                row["placements"] += 1
+                row["valid"] += np.count_nonzero(valid)
+                row["tp"] += np.count_nonzero(valid & ref & pred)
+                row["fp"] += np.count_nonzero(valid & ~ref & pred)
+                row["fn"] += np.count_nonzero(valid & ref & ~pred)
     return counts
 
 
@@ -125,24 +140,28 @@ def main():
         raise SystemExit("Ejecuta antes scripts/vision_paredes.py nyu")
     heights = {Path(name).stem: height for name, *_, height, _ in nyu(len(scenes))}
     rows = []
-    baseline = []
     with h5py.File(ROOT / "data/raw/nyu_depth_v2_labeled.mat") as data:
         for name, scene in scenes.items():
             measured = data["rawDepths"][int(name.split("_")[1])].T
-            rows.append(dict(foto=name, **score(scene, measured, heights[name])))
-            baseline.append(dict(foto=name, **score(scene, measured, heights[name], previous=True)))
+            path = ROOT / f"data/processed/profundidad/pro/{name}.jpg.npz"
+            sharp = np.load(path)["raw"] if path.exists() else None
+            for variant, counts in scores(scene, measured, heights[name],
+                                          variants(scene, sharp)).items():
+                rows.append(dict(foto=name, criterio=variant, **counts))
     with (out / "metricas.csv").open("w", newline="", encoding="utf8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
     report = ""
     for label, selected in [("Desarrollo", slice(0, 16)), ("Reserva", slice(16, None))]:
-        if not rows[selected]:
-            continue
-        for variant, items in [("anterior", baseline), ("actual", rows)]:
-            report += f"{label} · {variant}\n" + summary(items[selected]) + "\n"
+        for variant in dict.fromkeys(row["criterio"] for row in rows):
+            items = [row for row in rows if row["criterio"] == variant][selected]
+            if items:
+                report += f"{label} · {variant}\n" + summary(items) + "\n"
     print(report, flush=True)
     (out / "resumen.txt").write_text(report, encoding="utf8")
+    if "--sin-ejemplos" in sys.argv[1:]:
+        return
     for name, scene in scenes.items():
         result = example(scene)
         if result is None:

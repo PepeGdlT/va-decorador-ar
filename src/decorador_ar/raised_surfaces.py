@@ -96,6 +96,8 @@ def _fit_support(scene, region, height, name):
 # A pixel labelled floor or wall is an object when it lies this much nearer than its plane.
 # Chosen on 16 NYU scenes and half of the ARKitScenes homes, and checked on the other halves.
 STRUCTURE_MARGIN = .80
+# Anything else this close to a plane is flat: a rug, a window, a television or a missed patch.
+FLAT_MARGIN = .93
 
 
 def structure_depth(scene):
@@ -120,6 +122,15 @@ def structure_depth(scene):
     return depths[0], np.min(depths[1:], axis=0)
 
 
+def match_floor(scene, depth):
+    """Scale another depth map so that its visible floor lies on the fitted floor plane."""
+    floor = cv.erode(scene.masks["floor"][0].astype(np.uint8), np.ones((9, 9), np.uint8)) != 0
+    floor &= np.isfinite(depth) & (depth > 0)
+    if np.count_nonzero(floor) < 400:
+        raise ValueError("Se ve demasiado poco suelo para ajustar la profundidad.")
+    return np.float32(depth * np.median(structure_depth(scene)[0][floor] / depth[floor]))
+
+
 def occlusion_depth(scene):
     """Match real z to furniture units. Keep structural surfaces out of the object depth buffer.
 
@@ -129,15 +140,35 @@ def occlusion_depth(scene):
     if scene.depth_units is None:
         points, _, _ = _geometry(scene, estimate_depth(scene.image))
         scene.depth_units = np.float32(points[:, :, 2])
-    z = scene.depth_units
+    z = scene.depth_units if scene.occluder_units is None else scene.occluder_units
     if z.shape != scene.image.shape[:2]:
         raise ValueError("La profundidad debe estar alineada con la foto.")
     floor, wall = (scene.masks[name][0].astype(bool) for name in ("floor", "wall"))
     floor_depth, wall_depth = structure_depth(scene)
     objects = ~(floor | wall)
+    for plane in (floor_depth, wall_depth):
+        objects &= (z < FLAT_MARGIN * plane) | (plane == 0)
     objects |= floor & (z < STRUCTURE_MARGIN * floor_depth)
     objects |= wall & (z < STRUCTURE_MARGIN * wall_depth)
     return np.where(objects & np.isfinite(z) & (z > .05), z, 0).astype(np.float32)
+
+
+def usable_floor(scene, occluders):
+    """Visible floor, and the floor where a base may stand, also behind a real object.
+
+    A hidden pixel counts when its ray meets the floor well behind the object and before
+    the walls. Whether the base touches the object is checked apart, in the ground plane.
+    """
+    floor = scene.masks["floor"][0].astype(bool)
+    z = scene.depth_units if scene.occluder_units is None else scene.occluder_units
+    if z is None:
+        return floor, floor
+    ground, wall = structure_depth(scene)
+    reachable = np.isfinite(ground) & (ground > 0) & (ground < 1.02 * wall)
+    flat = ~scene.masks["wall"][0].astype(bool) & (abs(z / np.where(reachable, ground, 1) - 1) < .12)
+    hidden = (occluders > 0) & (occluders < STRUCTURE_MARGIN * ground)
+    seen = floor | (reachable & flat & (occluders == 0))
+    return seen, seen | (reachable & hidden)
 
 
 def detect_supports(scene, depth=None):

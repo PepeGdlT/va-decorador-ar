@@ -6,15 +6,21 @@ from .render import draw_furniture_depth
 from .photo_furniture import MODELS, FurnitureLayer, ground_pose, model_size
 
 
-def object_points(scene):
-    """Sample non-structural pixels in the same camera frame as the furniture."""
-    z = scene.depth_units
+THICKNESS_M = .35  # assumed depth of an object behind the surface that the camera sees
+
+
+def object_points(scene, occluders=None):
+    """Sample non-structural pixels in the same camera frame as the furniture.
+
+    With ``occluders`` only the pixels that can hide furniture count.
+    """
+    z = scene.depth_units if occluders is None else occluders
     sample = (
-        (~scene.masks["floor"][0].astype(bool))
-        & ~scene.masks["wall"][0].astype(bool)
-        & np.isfinite(z)
+        np.isfinite(z)
         & (z > 0.05)
     )
+    if occluders is None:
+        sample &= ~scene.masks["floor"][0].astype(bool) & ~scene.masks["wall"][0].astype(bool)
     yy, xx = np.nonzero(sample[::3, ::3])
     xx, yy = xx * 3, yy * 3
     rays = (
@@ -23,11 +29,20 @@ def object_points(scene):
     return rays * z[yy, xx, None]
 
 
-def possible_collision(scene, layer, model, scale):
-    """Advisory: furniture bounding box contains a cluster of observed points."""
+def with_thickness(scene, points):
+    """Repeat the points a little further along their rays, where the object must continue."""
+    reach = THICKNESS_M / (scene.camera_height_m or 1.5)
+    length = np.linalg.norm(points, axis=1, keepdims=True)
+    return np.vstack([points * (1 + step * reach / length) for step in (0, .25, .5, .75, 1)])
+
+
+def possible_collision(scene, layer, model, scale, occluders=None):
+    """Furniture bounding box contains a cluster of observed points."""
     if scene.depth_units is None:
         return False
-    points = object_points(scene)
+    points = object_points(scene, occluders)
+    if occluders is not None:
+        points = with_thickness(scene, points)
     local = (points - layer.pose.translation.ravel()) @ cv.Rodrigues(
         layer.pose.rotation
     )[0]
@@ -46,12 +61,12 @@ def possible_collision(scene, layer, model, scale):
     return len(np.unique(cells, axis=0)) >= 4
 
 
-def free_centers(scene, items, model, scale=1.0, angle=0.0):
+def free_centers(scene, items, model, scale=1.0, angle=0.0, floor=None, occluders=None):
     """Green denotes candidate *centres*, not the whole footprint. Keep manual placement separate."""
     if model not in MODELS or not 0.25 <= scale <= 1.6 or not -180 <= angle <= 180:
         raise ValueError("Selecciona un mueble de suelo, su escala y su giro.")
-    wall, floor = scene.reference_planes
-    pose = ground_pose(floor, wall, scene.intrinsics, scene.floor_anchor)
+    wall, plane = scene.reference_planes
+    pose = ground_pose(plane, wall, scene.intrinsics, scene.floor_anchor)
     axes = cv.Rodrigues(pose.rotation)[0]
     up = axes[:, 2]
     theta = np.radians(angle)
@@ -64,7 +79,7 @@ def free_centers(scene, items, model, scale=1.0, angle=0.0):
     # The origin in world coordinates is the point directly below the lens.
     world = np.column_stack((basis / ppm, -up - basis.sum(axis=1) * origin / ppm))
     transform = scene.intrinsics @ world
-    floor_mask = scene.masks["floor"][0].astype(np.uint8)
+    floor_mask = (scene.masks["floor"][0] if floor is None else floor).astype(np.uint8)
     image_free = floor_mask.copy()
     for _, layer in items:
         if isinstance(layer, FurnitureLayer) and layer.attached_to is None:
@@ -79,7 +94,9 @@ def free_centers(scene, items, model, scale=1.0, angle=0.0):
     grid[world[2, 0] * x + world[2, 1] * y + world[2, 2] < 0.1] = 0
     if scene.depth_units is not None:
         # Project visible objects (including tabletops) down onto the floor.
-        points = object_points(scene)
+        points = object_points(scene, occluders)
+        if occluders is not None:
+            points = with_thickness(scene, points)
         level = 1 + points @ up
         coords = np.rint(
             points[(level > 0.08) & (level < height + 0.04)] @ basis * ppm + origin

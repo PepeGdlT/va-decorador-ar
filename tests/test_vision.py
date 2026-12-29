@@ -8,7 +8,7 @@ from decorador_ar.editor_web import EditorSession
 from decorador_ar.geometry import Camera, Pose
 from decorador_ar.notebook_workflow import Scene
 from decorador_ar.photo_furniture import FurnitureLayer
-from decorador_ar.raised_surfaces import occlusion_depth, structure_depth
+from decorador_ar.raised_surfaces import match_floor, occlusion_depth, structure_depth
 from decorador_ar.rectification import room_planes
 from decorador_ar.render import box
 
@@ -38,6 +38,89 @@ class VisionTest(unittest.TestCase):
         self.assertFalse(occlusion_depth(scene)[230:].any())
         scene.depth_units[260:300, 200:210] *= .6
         self.assertTrue((occlusion_depth(scene)[260:300, 200:210] > 0).all())
+
+    def room_with_screen(self):
+        """A room with a real screen, low enough to see over it, standing in the middle."""
+        k = np.array([[300., 0, 240], [0, 300., 180], [0, 0, 1]])
+        ground = np.array([[-4., -1, -1], [4, -1, -1], [4, -1, 8], [-4, -1, 8]])
+        planes = room_planes(ground, 2.5, k @ np.diag([1., -1., 1.]), [1, 0, 0])
+        y, x = np.indices((360, 480))
+        floor = y >= 222
+        screen = (abs(x - 240) < 70) & (y >= 212) & (y < 280)
+        masks = {"floor": (floor & ~screen, None), "wall": (~floor & ~screen, None)}
+        scene = Scene(np.zeros((360, 480, 3), np.uint8), masks, planes, (240, 150), (240, 290), .4, k)
+        scene.camera_height_m = 1.5
+        scene.depth_units = np.minimum(np.nan_to_num(structure_depth(scene)[0], posinf=8), 8).astype(np.float32)
+        scene.depth_units[screen] = 3.
+        return scene, screen
+
+    def test_furniture_can_stand_behind_a_real_object(self):
+        from decorador_ar.composition import Composition
+
+        scene, screen = self.room_with_screen()
+        composition = Composition(scene)
+        behind = (240, 240)  # ray that meets the floor 5 camera heights away
+        with self.assertRaises(ValueError):
+            composition.prepare("floor", "estanteria", behind)
+        composition.hide_behind_objects()
+        self.assertTrue(composition.floor[behind[::-1]])
+        output = composition.render(composition.prepare("floor", "estanteria", behind))
+        self.assertFalse(output[screen].any())
+        self.assertTrue(output[:212].any())
+        self.assertTrue(composition.free_centers("estanteria")[behind[::-1]])
+        with self.assertRaises(ValueError):
+            composition.prepare("floor", "estanteria", (240, 270))  # inside the screen
+
+    def test_furniture_moves_to_the_nearest_free_place(self):
+        from decorador_ar.composition import Composition
+
+        scene, _ = self.room_with_screen()
+        composition = Composition(scene)
+        composition.hide_behind_objects()
+        inside = (240, 270)
+        with self.assertRaises(ValueError):
+            composition.prepare("floor", "estanteria", inside)
+        _, layer = composition.prepare_near("estanteria", inside)
+        self.assertEqual(composition.prepare_near("estanteria", (240, 240))[1].pose.translation[2].round(3), 5)
+        self.assertGreater(np.linalg.norm(layer.footprint.mean(axis=0) - inside), 5)
+
+    def test_editor_page_loads_and_places_furniture(self):
+        import json
+        from urllib.request import Request, urlopen
+        from decorador_ar.editor_web import start_editor
+
+        scene, _ = self.room_with_screen()
+        scene.occluder_units = scene.depth_units
+        server = start_editor({"sala": scene}, "sala", ".")
+        try:
+            with urlopen(server.url + "config", timeout=10) as reply:
+                config = json.load(reply)
+            self.assertEqual(config["rooms"], ["sala"])
+            self.assertIn("estanteria", config["models"])
+            body = dict(room="sala", surface="floor", piece="estanteria", point=[240, 240],
+                        scale=1, angle=0, snap=False)
+            request = Request(server.url + "add", json.dumps(body).encode(),
+                              {"Content-Type": "application/json"})
+            with urlopen(request, timeout=10) as reply:
+                self.assertEqual(len(json.load(reply)["items"]), 1)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_sharp_depth_is_scaled_to_the_fitted_floor(self):
+        scene, screen = self.room_with_screen()
+        sharp = match_floor(scene, scene.depth_units * 7)
+        np.testing.assert_allclose(sharp, scene.depth_units, rtol=1e-5)
+        scene.occluder_units = np.where(screen, 2., sharp)
+        self.assertTrue((occlusion_depth(scene)[screen] == 2).all())
+
+    def test_flat_patch_on_the_floor_does_not_hide_furniture(self):
+        scene, _ = self.room_with_screen()
+        rug = np.zeros(scene.image.shape[:2], bool)
+        rug[300:330, 60:150] = True
+        scene.masks["floor"][0][rug] = False
+        scene.depth_units[rug] *= .96
+        self.assertFalse(occlusion_depth(scene)[rug].any())
 
     def test_editor_occlusion_is_reversible_and_local(self):
         shape = (96, 96)

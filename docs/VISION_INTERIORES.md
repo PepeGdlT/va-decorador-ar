@@ -41,17 +41,25 @@ En free_space.py proyectamos el suelo visto desde arriba, restamos bases ya colo
 
 En nyu_1248, prueba una estantería a escala 0,85 y giro 0 en (528, 404). El aviso de choque con la silla o la mesa aparece si al menos ocho puntos observados ocupan cuatro celdas distintas dentro del volumen aproximado del mueble. Puede fallar con patas, huecos, reflejos y objetos ocultos. Tampoco garantiza espacio de paso (ver las pruebas descartadas en [VIVIENDAS.md](VIVIENDAS.md)).
 
-validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor aceptó 470 de 470 en las 16 vistas. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
+validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor acepta 607 de 630 en las 21 vistas. Los otros 23 están detrás de un objeto que taparía casi todo el mueble. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
 
 ## Pegar a la pared
 
 Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparadores y muebles de TV), wall_snap.py elige la pared más cercana al cursor en planta, coloca el respaldo paralelo a ella y separa la pieza entre 2 y 30 cm hasta que toda la base queda sobre suelo visible. Al desmarcarlo vuelven el giro manual y la guía verde. Si la pared está mal estimada, la pieza heredará ese error.
 
-En validar_espacio.py, 552 de 640 peticiones aleatorias encuentran sitio. De las otras 88, 74 no tienen suelo libre suficiente, 9 caen en una pared más estrecha que el mueble y 5 quedan fuera de la foto.
+Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 719 de 840 peticiones aleatorias encuentran sitio. De las otras 121, 64 no tienen suelo libre suficiente, 55 chocarían con un objeto de la foto y 2 quedarían casi ocultas.
 
 ## Visibilidad
 
-Comparamos la profundidad estimada en la foto y la del mueble en alturas de cámara. En principio, los píxeles que SegFormer llama suelo o pared no tapan nada. SegFormer incluye ahí a menudo patas de silla y huecos de respaldos, así que ahora también cuentan como objeto si su profundidad es menor que el 80 % de la del plano ajustado (`STRUCTURE_MARGIN` en raised_surfaces.py).
+Comparamos la profundidad estimada en la foto y la del mueble en alturas de cámara. En principio, los píxeles que SegFormer llama suelo o pared no tapan nada. SegFormer incluye ahí a menudo patas de silla y huecos de respaldos, así que ahora también cuentan como objeto si su profundidad es menor que el 80 % de la del plano ajustado (`STRUCTURE_MARGIN` en raised_surfaces.py). Los demás píxeles cuentan si están por debajo del 93 % (`FLAT_MARGIN`), lo que descarta alfombras, ventanas y televisores.
+
+### Contornos y suelo oculto
+
+`python scripts/preparar_galeria.py --contornos` guarda la profundidad de Depth Pro de cada foto de la galería. Solo se usa para recortar. Los planos y la escala siguen saliendo de Depth Anything V2 Small, y `match_floor` ajusta el mapa nítido para que el suelo coincida con el plano. Tarda cerca de un minuto por foto y usa unos 9 GB de memoria. Sin ese archivo, el editor usa el mapa pequeño.
+
+Con las oclusiones activas, un mueble puede apoyarse en el suelo que tapa un objeto real (`usable_floor`). Al objeto se le supone un grosor de 35 cm. Se rechaza la posición si la base no se ve entera y el mueble invade ese volumen, o si quedaría tapado en más del 65 %. En las fotos con mapa nítido las oclusiones están activadas al abrir el editor.
+
+Las fotos Palacete, Chimenea y Comedor clásico son las mejores para probarlo.
 
 | Conjunto | Colocaciones | Error sin recortes | Solo etiquetas → etiquetas y planos | Precisión | Cobertura |
 |---|---:|---:|---:|---:|---:|
