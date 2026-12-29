@@ -148,4 +148,4 @@ Vídeo de demostración (galería preparada, con --contornos)
 
     python scripts/video_demo.py results/demo.mp4
 
-Los 17 muebles ya están en assets/muebles. En Windows, EDITOR_GALERIA.bat abre el editor.
+Los 51 muebles ya están en assets/muebles. En Windows, EDITOR_GALERIA.bat abre el editor.

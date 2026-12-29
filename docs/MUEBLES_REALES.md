@@ -1,14 +1,14 @@
 # Muebles reales con textura y medidas
 
-El editor incluye 17 productos de [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) (ABO): sofás, sillones, sillas, mesas, estanterías, un aparador, un mueble de televisión, una lámpara y un reposapiés. Abre **EDITOR_GALERIA.bat**, elige **Suelo** y busca las piezas que llevan medidas en el nombre. Las que terminan en «geométrico» son los modelos anteriores.
+El editor incluye 51 productos de [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) (ABO): sofás, sillones, sillas, mesas, escritorio, estanterías, aparadores, cómodas, muebles de televisión, camas, lámparas y pufs. Abre **EDITOR_GALERIA.bat**, elige **Suelo** y busca las piezas que llevan medidas en el nombre. Las que terminan en «geométrico» son los modelos anteriores.
 
-    python scripts/muestra_muebles.py     # seis habitaciones decoradas en results/muebles-reales
+    python scripts/muestra_muebles.py     # siete habitaciones decoradas en results/muebles-reales
     python scripts/validar_escala.py      # error de tamaño en ZInD y NYU
-    python scripts/preparar_muebles.py    # solo para añadir productos (descarga unos 500 MB)
+    python scripts/preparar_muebles.py    # solo para añadir productos (descarga las fichas y las mallas de ABO)
 
 ## Selección y medidas
 
-`preparar_muebles.py` lee la malla GLB, compara sus dimensiones con las de la ficha del producto y rechaza diferencias mayores del 3 %. La diferencia máxima de los 17 es del 2,53 % y está en [medidas.csv](../assets/muebles/medidas.csv). Como algunas fichas intercambian ancho y fondo, se comparan las medidas ordenadas. El recurso guardado conserva la malla y reduce las texturas a 1024 píxeles. Ocupan 9,6 MB en total.
+`preparar_muebles.py` lee la malla GLB, compara sus dimensiones con las de la ficha del producto y rechaza diferencias mayores del 3 %. La diferencia máxima de los 51 es del 2,84 % y está en [medidas.csv](../assets/muebles/medidas.csv). Como algunas fichas intercambian ancho y fondo, se comparan las medidas ordenadas. El recurso guardado conserva la malla y reduce las texturas a 1024 píxeles. Ocupan 31,5 MB en total.
 
 En mesas y estanterías se buscan superficies horizontales mediante el área de las caras que miran hacia arriba. Sirven de apoyo para los objetos pequeños.
 

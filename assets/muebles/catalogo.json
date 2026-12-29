@@ -337,5 +337,521 @@
    0.4848
   ],
   "apoyos": []
+ },
+ "sofa_verde": {
+  "titulo": "Sofá verde",
+  "id": "B07PBZVP19",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Sloane Mid-Century Modern Sofa with Tufted Back, 79.9\"W, Emerald Green",
+  "medidas_m": [
+   2.0295,
+   0.9093,
+   0.8407
+  ],
+  "apoyos": []
+ },
+ "sofa_beige": {
+  "titulo": "Sofá beige",
+  "id": "B07HZ7PFW4",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Blaine Modern Sleeper Sofa Bed, 78\"W, Beige",
+  "medidas_m": [
+   1.9865,
+   0.9115,
+   0.9738
+  ],
+  "apoyos": []
+ },
+ "sofa_terciopelo": {
+  "titulo": "Sofá capitoné de terciopelo",
+  "id": "B075X5446R",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Eva Mid-Century Modern Tufted Velvet Down-Filled Sectional Sofa Couch, 87\"W, Pewter",
+  "medidas_m": [
+   2.209,
+   0.8945,
+   0.7711
+  ],
+  "apoyos": []
+ },
+ "sofa_clasico": {
+  "titulo": "Sofá clásico de cuero",
+  "id": "B075X65R39",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Charles Classic Oversized Leather Sofa, 92\"W, Sod",
+  "medidas_m": [
+   2.3511,
+   0.9726,
+   0.9774
+  ],
+  "apoyos": []
+ },
+ "sofa_turquesa": {
+  "titulo": "Sofá turquesa",
+  "id": "B07VQSWPXR",
+  "marca": "Movian",
+  "producto": "Amazon Brand - Movian Lina - Divano a 2 posti e mezzo, 82 x 184 x 82 cm (Lu x La x A), blu petrolio, gambe in faggio laccato",
+  "medidas_m": [
+   1.84,
+   0.82,
+   0.8364
+  ],
+  "apoyos": []
+ },
+ "sofa_crema": {
+  "titulo": "Sofá crema de dos plazas",
+  "id": "B07B4M38B4",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Andover Modern Loveseat Sofa, 67\"W, Cream",
+  "medidas_m": [
+   1.7024,
+   0.9644,
+   0.8881
+  ],
+  "apoyos": []
+ },
+ "sillon_granate": {
+  "titulo": "Sillón granate",
+  "id": "B082QC7YKR",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Theresa Modern Upholstered Accent Chair, 30\"W, Berry",
+  "medidas_m": [
+   0.762,
+   0.7874,
+   0.8382
+  ],
+  "apoyos": []
+ },
+ "sillon_naranja": {
+  "titulo": "Sillón naranja",
+  "id": "B075X3SHT1",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Jamie Upholstered Mid-Century Modern Low Arm Accent Chair, 31\"W, Burnt Orange",
+  "medidas_m": [
+   0.8034,
+   0.784,
+   0.9112
+  ],
+  "apoyos": []
+ },
+ "sillon_rosa": {
+  "titulo": "Sillón rosa",
+  "id": "B07VNL91Y8",
+  "marca": "Movian",
+  "producto": "Amazon Brand - Movian Lina - Poltrona, 82 x 84 x 82 cm (Lu x La x A), rosa polvere, gambe nere in legno",
+  "medidas_m": [
+   0.8398,
+   0.8198,
+   0.8199
+  ],
+  "apoyos": []
+ },
+ "sillon_orejero": {
+  "titulo": "Sillón orejero de cuero",
+  "id": "B082VLZZ3Y",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Rosewood Button-Tufted Leather Wingback Accent Chair, 30\"W, Cognac",
+  "medidas_m": [
+   0.7655,
+   0.8986,
+   1.0795
+  ],
+  "apoyos": []
+ },
+ "sillon_gris": {
+  "titulo": "Sillón gris",
+  "id": "B082QDLG2M",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet New Luna Upholstered Mid-Century Crescent Accent Chair with Tapered Legs, 31.5\"W, Light Grey",
+  "medidas_m": [
+   0.7805,
+   0.8877,
+   0.9326
+  ],
+  "apoyos": []
+ },
+ "silla_azul": {
+  "titulo": "Silla azul con brazos",
+  "id": "B07QFRSJDM",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Julie Mid-Century Modern Dining Room Accent Chair with Arms, 32\"H, Ink Blue",
+  "medidas_m": [
+   0.5998,
+   0.5996,
+   0.8199
+  ],
+  "apoyos": []
+ },
+ "silla_oficina": {
+  "titulo": "Silla de oficina",
+  "id": "B07L3XD93D",
+  "marca": "AmazonBasics",
+  "producto": "AmazonBasics Classic Office Desk Computer Chair - Adjustable, Swiveling, Ultra-Soft Microfiber - Black, Lumbar Support",
+  "medidas_m": [
+   0.6668,
+   0.7239,
+   1.1049
+  ],
+  "apoyos": []
+ },
+ "mesa_centro_roble": {
+  "titulo": "Mesa de centro de roble",
+  "id": "B07TLDNPXW",
+  "marca": "Movian",
+  "producto": "Amazon Brand - Movian Đerdap Solid Birch Wood Coffee Table with Pencil-Shaped Legs, 90 x 90 x 40cm, Natural",
+  "medidas_m": [
+   0.9,
+   0.9,
+   0.4
+  ],
+  "apoyos": [
+   [
+    0.4,
+    -0.3098,
+    -0.3098,
+    0.3098,
+    0.3098,
+    null
+   ]
+  ]
+ },
+ "mesa_centro_industrial": {
+  "titulo": "Mesa de centro industrial",
+  "id": "B07TP5LKB4",
+  "marca": "Movian",
+  "producto": "Amazon Brand - Movian Ems - Coffee Table with Drawers, 118 x 59 x 40 cm - Core Oak Effect",
+  "medidas_m": [
+   1.18,
+   0.59,
+   0.4
+  ],
+  "apoyos": [
+   [
+    0.3765,
+    -0.5535,
+    -0.2773,
+    0.5535,
+    0.2771,
+    null
+   ]
+  ]
+ },
+ "mesa_centro_nogal": {
+  "titulo": "Mesa de centro de nogal",
+  "id": "B07QD9BBRW",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Mid-Century Round Coffee Table, 38.98\" Diameter, Fir and Natural",
+  "medidas_m": [
+   0.9906,
+   1.016,
+   0.4699
+  ],
+  "apoyos": [
+   [
+    0.4118,
+    -0.4297,
+    -0.4318,
+    0.4297,
+    0.4497,
+    null
+   ]
+  ]
+ },
+ "mesa_auxiliar": {
+  "titulo": "Mesa auxiliar",
+  "id": "B07W422B7M",
+  "marca": "Rivet",
+  "producto": "Amazon Brand - Rivet Rustic Round End/Side Table with Hairpin Legs, 40 x 40 x 52cm, Solid Elm Wood Top/Black Metal Base",
+  "medidas_m": [
+   0.4,
+   0.4,
+   0.52
+  ],
+  "apoyos": [
+   [
+    0.52,
+    -0.1355,
+    -0.1355,
+    0.1355,
+    0.1355,
+    null
+   ]
+  ]
+ },
+ "mesa_auxiliar_dorada": {
+  "titulo": "Mesa auxiliar dorada",
+  "id": "B07QJLWJMC",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Industrial Side Table with Metal Base, 19.69\"W, Gold",
+  "medidas_m": [
+   0.5001,
+   0.5001,
+   0.5639
+  ],
+  "apoyos": [
+   [
+    0.5501,
+    -0.1716,
+    -0.1716,
+    0.1716,
+    0.1716,
+    null
+   ]
+  ]
+ },
+ "mesa_industrial": {
+  "titulo": "Mesa de comedor industrial",
+  "id": "B07HSJJF2X",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Industrial Mango Wood Rectangle Dining Table, 71\"L, Black Metal Legs",
+  "medidas_m": [
+   1.8051,
+   0.8929,
+   0.7668
+  ],
+  "apoyos": [
+   [
+    0.7668,
+    -0.8475,
+    -0.4188,
+    0.8475,
+    0.4188,
+    null
+   ]
+  ]
+ },
+ "escritorio": {
+  "titulo": "Escritorio",
+  "id": "B07QC84LRJ",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Industrial Desk Table, 51.18\"W, Espresso",
+  "medidas_m": [
+   1.3005,
+   0.5994,
+   0.7798
+  ],
+  "apoyos": [
+   [
+    0.7797,
+    -0.6041,
+    -0.2746,
+    0.6041,
+    0.2746,
+    null
+   ]
+  ]
+ },
+ "consola": {
+  "titulo": "Consola",
+  "id": "B075Z99L7R",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Sparrow Industrial Entry Console Table, 55.1\"W, Wood and Gold",
+  "medidas_m": [
+   1.4,
+   0.4401,
+   0.82
+  ],
+  "apoyos": [
+   [
+    0.82,
+    -0.6347,
+    -0.1835,
+    0.6347,
+    0.1835,
+    null
+   ]
+  ]
+ },
+ "aparador_espiga": {
+  "titulo": "Aparador de espiga",
+  "id": "B07QB8DQ45",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Corban Contemporary 2-Drawer Media Console, 75\"W, Gray",
+  "medidas_m": [
+   1.8039,
+   0.4054,
+   0.787
+  ],
+  "apoyos": [
+   [
+    0.7691,
+    -0.8464,
+    -0.1877,
+    0.8464,
+    0.1898,
+    null
+   ]
+  ]
+ },
+ "comoda_azul": {
+  "titulo": "Cómoda azul",
+  "id": "B07B4VXZZC",
+  "marca": "Stone & Beam",
+  "producto": "Amazon Brand – Stone & Beam Gould Contemporary Wood Bedroom Dresser Chest, 18\", Washed Navy and Gold",
+  "medidas_m": [
+   1.0486,
+   0.4627,
+   0.9862
+  ],
+  "apoyos": [
+   [
+    0.9862,
+    -0.4919,
+    -0.2078,
+    0.4919,
+    0.2168,
+    null
+   ]
+  ]
+ },
+ "comoda_geometrica": {
+  "titulo": "Cómoda geométrica",
+  "id": "B07HSH4WFB",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Modern Chest of Drawers with Diamond Pattern, 17.7 Inch Width, Natural",
+  "medidas_m": [
+   0.9228,
+   0.453,
+   0.8012
+  ],
+  "apoyos": [
+   [
+    0.7846,
+    -0.4337,
+    -0.2081,
+    0.4337,
+    0.2131,
+    null
+   ]
+  ]
+ },
+ "mueble_tv_nogal": {
+  "titulo": "Mueble de televisión de nogal",
+  "id": "B07QC864VW",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Mid-Century Console with Self-Closing Drawers, 55\"W",
+  "medidas_m": [
+   1.397,
+   0.4049,
+   0.5079
+  ],
+  "apoyos": [
+   [
+    0.4899,
+    -0.6553,
+    -0.1898,
+    0.6552,
+    0.1886,
+    null
+   ]
+  ]
+ },
+ "estanteria_cubos": {
+  "titulo": "Estantería de roble y blanco",
+  "id": "B07H8SSBVT",
+  "marca": "Movian",
+  "producto": "Movian Douro",
+  "medidas_m": [
+   0.6998,
+   0.3899,
+   1.9599
+  ],
+  "apoyos": []
+ },
+ "estanteria_zigzag": {
+  "titulo": "Estantería en zigzag",
+  "id": "B07QW1L8H6",
+  "marca": "Movian",
+  "producto": "Movian Ercina Bookcase",
+  "medidas_m": [
+   0.8898,
+   0.2499,
+   1.65
+  ],
+  "apoyos": []
+ },
+ "lampara_doble": {
+  "titulo": "Lámpara de pie doble",
+  "id": "B07B4YXR7D",
+  "marca": "Rivet",
+  "producto": "Rivet Modern Floor Lamp, 62.5\"H, with Bulb, Black & Antique Brass with Linen Shade",
+  "medidas_m": [
+   0.254,
+   0.7112,
+   1.5875
+  ],
+  "apoyos": []
+ },
+ "lampara_globo": {
+  "titulo": "Lámpara de pie de globo",
+  "id": "B082XLWY2S",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Globe Stick Floor Lamp, 69\"H, Pink Terrazzo",
+  "medidas_m": [
+   0.2286,
+   0.2286,
+   1.7476
+  ],
+  "apoyos": []
+ },
+ "lampara_cupula": {
+  "titulo": "Lámpara de pie de cúpula",
+  "id": "B0825D7RYX",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Modern Metal Dome-Shaped Skinny Stem Floor Lamp, LED Bulbs Included, 58.25\"H, Black Beauty",
+  "medidas_m": [
+   0.3276,
+   0.3276,
+   1.4796
+  ],
+  "apoyos": []
+ },
+ "lampara_nogal": {
+  "titulo": "Lámpara trípode de nogal",
+  "id": "B0742F7GT8",
+  "marca": "Stone & Beam",
+  "producto": "Stone & Beam Modern Tripod Floor Lamp, with Bulb, Ivory Shade, 19.0\" x 19.0\" x 61.0\", Ivory",
+  "medidas_m": [
+   0.4833,
+   0.4826,
+   1.5533
+  ],
+  "apoyos": []
+ },
+ "cama_azul": {
+  "titulo": "Cama azul",
+  "id": "B07B4SCPH1",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Catelyn Brushed Brass Queen Bed with Headboard, 67\"W, Blue",
+  "medidas_m": [
+   1.7229,
+   2.1716,
+   1.2313
+  ],
+  "apoyos": []
+ },
+ "cama_madera": {
+  "titulo": "Cama de madera",
+  "id": "B07B4Y45S1",
+  "marca": "Rivet",
+  "producto": "Amazon Brand – Rivet Brecken Modern Wood King Bed Frame Platform with Headboard, 80\"W, Brown",
+  "medidas_m": [
+   2.0384,
+   2.2349,
+   1.5373
+  ],
+  "apoyos": []
+ },
+ "puf_crema": {
+  "titulo": "Puf crema",
+  "id": "B07DBDZ3XV",
+  "marca": "Ravenna Home",
+  "producto": "Amazon Brand – Ravenna Home Justin Round Tufted Storage Pouf Ottoman Bench, 24\"W, Beige",
+  "medidas_m": [
+   0.5996,
+   0.5996,
+   0.4535
+  ],
+  "apoyos": []
  }
 }

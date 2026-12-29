@@ -5,7 +5,7 @@ import numpy as np
 from .photo_furniture import model_size, prepare_furniture
 
 # Pieces that people normally push against a wall. The editor snaps them by default.
-BACKED = ("sofa", "estanteria", "aparador", "mueble_tv")
+BACKED = ("sofa", "estanteria", "aparador", "mueble_tv", "comoda", "consola", "escritorio", "cama")
 CLEARANCE_M = .02  # skirting board
 MAX_GAP_M = .30
 # Correction of the floor line of a wall. The depth error grows with the distance, and so do the

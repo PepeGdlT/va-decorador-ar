@@ -14,23 +14,23 @@ from decorador_ar.image_io import write_image  # noqa: E402
 
 # The first piece goes against the wall next to the wish, a fraction of the photograph. The rest are
 # placed from it as (piece, metres to its left, metres in front, direction). The direction is
-# "igual" (parallel to the first piece), "pared" (against the nearest wall) or "centro" (looks at
+# "igual" (parallel to the first piece), "pared" (against the nearest wall), "frente" (looks at the first piece, slightly turned) or "centro" (looks at
 # the point 1.2 m in front of the first piece). Left and right as seen when looking at it.
 LAYOUTS = {
-    "Luz natural": (("sofa_gris", (.84, .76)), ("mesa_centro_redonda", 0, 1.15, "igual"),
-                    ("sillon_petroleo", 1.55, 1.2, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
-    "Ático": (("sofa_cuero", (.66, .70)), ("mesa_centro_redonda", 0, 1.2, "igual"),
-              ("lampara_tripode", 1.45, -.10, "igual")),
-    "Miel": (("sofa_azul", (.62, .64)), ("mesa_centro_redonda", 0, 1.15, "igual"),
-             ("sillon_madera", 1.6, 1.2, "centro"), ("lampara_tripode", -1.35, -.10, "igual")),
-    "Ventanal": (("sofa_mostaza", (.47, .66)), ("mesa_centro_redonda", 0, 1.15, "igual"),
-                 ("sillon_madera", 1.55, 1.25, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
-    "Gris": (("sofa_mostaza", (.68, .82)), ("mesa_centro_redonda", 0, 1.1, "igual"),
-             ("lampara_tripode", 1.35, -.10, "igual")),
-    "Esquina": (("sofa_gris", (.39, .72)), ("mesa_centro_redonda", 0, 1.15, "igual"),
-                ("lampara_tripode", -1.35, -.10, "igual")),
-    "Zócalo": (("sofa_cuero", (.52, .72)), ("mesa_centro_redonda", 0, 1.1, "igual"),
-               ("lampara_tripode", 1.45, -.10, "igual")),
+    "Luz natural": (("sofa_gris", (.84, .76)), ("mesa_centro_nogal", 0, 1.2, "igual"),
+                    ("sillon_naranja", 1.6, 1.2, "centro"), ("lampara_cupula", 1.35, -.10, "igual")),
+    "Ático": (("sofa_cuero", (.66, .70)), ("mesa_centro_industrial", 0, 1.15, "igual"),
+              ("mesa_auxiliar_dorada", -1.3, -.10, "igual")),
+    "Miel": (("cama_madera", (.62, .64)), ("mesa_auxiliar", 1.35, -.8, "igual"),
+             ("mesa_auxiliar", -1.35, -.8, "igual")),
+    "Ventanal": (("sofa_verde", (.47, .66)), ("mesa_centro_redonda", 0, 1.15, "igual"),
+                 ("sillon_orejero", 1.6, 1.25, "centro"), ("lampara_nogal", 1.35, -.10, "igual")),
+    "Gris": (("sofa_terciopelo", (.68, .82)), ("mesa_centro_roble", 0, 1.1, "igual"),
+             ("lampara_doble", 1.45, -.05, "igual")),
+    "Esquina": (("escritorio", (.36, .72)), ("silla_oficina", .15, .75, "frente"),
+                ("estanteria_zigzag", -1.45, -.15, "igual")),
+    "Zócalo": (("aparador_espiga", (.50, .72)), ("sillon_rosa", -1.15, 1.3, "centro"),
+               ("lampara_globo", 1.2, 0, "igual")),
 }
 
 
@@ -72,7 +72,7 @@ def decorate(scene, layout):
         point, parallel, centre = beside(scene, first[1], left, front)
         try:
             composition.items.append(composition.prepare_near(
-                name, point, angle=centre if direction == "centro" else parallel,
+                name, point, angle={"centro": centre, "frente": parallel + 215}.get(direction, parallel),
                 snap=direction == "pared"))
         except ValueError as error:
             print(f"  {name}: {error}", flush=True)
