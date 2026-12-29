@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition  # noqa: E402
 from decorador_ar.free_space import paint_centers  # noqa: E402
 from decorador_ar.gallery import load_gallery  # noqa: E402
-from decorador_ar.wall_snap import against_wall  # noqa: E402
+from decorador_ar.wall_snap import against_wall, wall_lines  # noqa: E402
 from scripts.muestra_muebles import LAYOUTS, beside, decorate  # noqa: E402
 
 WIDTH, HEIGHT, PHOTO, FPS = 1280, 720, 610, 12
@@ -102,20 +102,20 @@ def turn():
 
 
 def height():
-    scene = load_gallery(ROOT)["Marfil"]
+    scene = load_gallery(ROOT)["Ventanal"]
     h, w = scene.image.shape[:2]
     estimated = scene.camera_height_m
     for t in swing(7 * FPS):
-        scene.camera_height_m = 1.2 + .7 * t
+        scene.camera_height_m = .9 + .7 * t
         composition = Composition(scene)
         composition.hide_behind_objects()
         try:
-            point, angle = against_wall(scene, "sofa_azul", (.66 * w, .67 * h), 1., composition.floor)
-            shown = composition.render(composition.prepare("floor", "sofa_azul", point, angle=angle))
+            point, angle = against_wall(scene, "sofa_mostaza", (.47 * w, .66 * h), 1., composition.floor)
+            shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=angle))
         except ValueError:
             continue
         yield page(shown, "La altura de la cámara fija la escala",
-                   f"El mismo sofá de 199 cm. Altura estimada en esta foto: {estimated:.2f} m",
+                   f"El mismo sofá de 203 cm. Altura estimada en esta foto: {estimated:.2f} m",
                    ("Altura", t, f"{scene.camera_height_m:.2f} m"))
 
 
@@ -128,22 +128,26 @@ def pointer(image, x, y):
 
 def wall():
     scene = load_gallery(ROOT)["Ático"]
-    h, w = scene.image.shape[:2]
     composition = Composition(scene)
     composition.hide_behind_objects()
-    _, angle = against_wall(scene, "sofa_mostaza", (.62 * w, .72 * h), 1., composition.floor)
-    crooked = composition.render(composition.prepare("floor", "sofa_mostaza", (.58 * w, .78 * h),
-                                                     angle=angle + 16))
+    start, right, inward, length = max(wall_lines(scene), key=lambda line: line[0][0] + line[1][0] * line[3])
+
+    def spot(along, metres):
+        point = scene.intrinsics @ (start + along * length * right + metres / scene.camera_height_m * inward)
+        return tuple(map(float, point[:2] / point[2]))
+
+    _, angle = against_wall(scene, "sofa_mostaza", spot(.55, .5), 1., composition.floor)
+    crooked = composition.render(composition.prepare("floor", "sofa_mostaza", spot(.55, 1.2), angle=angle + 18))
     yield from [page(crooked, "Colocación manual", "El sofá queda girado y separado de la pared")] * (2 * FPS)
     for t in swing(8 * FPS):
-        x, y = (.46 + .32 * t) * w, .72 * h
+        cursor = spot(.30 + .42 * t, .5)
         try:
-            point, angle = against_wall(scene, "sofa_mostaza", (x, y), 1., composition.floor)
+            point, angle = against_wall(scene, "sofa_mostaza", cursor, 1., composition.floor)
             shown = composition.render(composition.prepare("floor", "sofa_mostaza", point, angle=angle))
         except ValueError:
             continue
-        yield page(pointer(shown, x, y), "Pegar a la pared",
-                   "El respaldo se alinea con la pared más cercana al cursor",
+        yield page(pointer(shown, *cursor), "Pegar a la pared",
+                   "El respaldo se alinea con el rodapié de la pared más cercana",
                    ("Cursor", t, f"{100 * t:.0f} %"))
 
 

@@ -39,6 +39,20 @@ class VisionTest(unittest.TestCase):
         scene.depth_units[260:300, 200:210] *= .6
         self.assertTrue((occlusion_depth(scene)[260:300, 200:210] > 0).all())
 
+    def test_smooth_depth_error_on_the_floor_is_not_an_object(self):
+        scene, screen = self.room_with_screen()
+        ground = structure_depth(scene)[0]
+        x = np.indices(ground.shape)[1]
+        with np.errstate(divide="ignore"):
+            drift = 1 / (1 / ground + .08 * x / 480)
+        floor = scene.masks["floor"][0]
+        scene.depth_units[floor] = np.minimum(drift, 8)[floor]
+        scene.depth_units[screen] = 2.
+        self.assertTrue((scene.depth_units < .75 * ground)[floor].any())
+        occluders = occlusion_depth(scene)
+        self.assertFalse(occluders[floor & (x > 320)].any())
+        self.assertTrue((occluders[screen] == 2).all())
+
     def room_with_screen(self):
         """A room with a real screen, low enough to see over it, standing in the middle."""
         k = np.array([[300., 0, 240], [0, 300., 180], [0, 0, 1]])

@@ -99,7 +99,9 @@ def draw_contact_shadow(image, receiver, name, unit, pose, camera):
                          [0, unit / SHADOW_PPM, unit * low[1]], [0, 0, 1]])
     to_image = camera.matrix @ np.column_stack((rotation[:, :2], pose.translation.ravel())) @ to_floor
     warped = cv.warpPerspective(shadow, to_image, image.shape[1::-1])
-    y, x = np.nonzero((warped > .003) & receiver.astype(bool))
+    # The mask ends a few pixels before the wall. A soft edge avoids a jagged end of the shadow.
+    warped *= cv.GaussianBlur(np.float32(receiver.astype(bool)), (0, 0), 2)
+    y, x = np.nonzero(warped > .003)
     # Discard the mirrored copy of the plane behind the camera.
     ahead = np.column_stack((x, y, np.ones(len(x)))) @ np.linalg.inv(to_image)[2] > 0
     y, x = y[ahead], x[ahead]

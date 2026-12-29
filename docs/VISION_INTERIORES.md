@@ -41,15 +41,15 @@ En free_space.py proyectamos el suelo visto desde arriba, restamos bases ya colo
 
 En nyu_1248, prueba una estantería a escala 0,85 y giro 0 en (528, 404). El aviso de choque con la silla o la mesa aparece si al menos ocho puntos observados ocupan cuatro celdas distintas dentro del volumen aproximado del mueble. Puede fallar con patas, huecos, reflejos y objetos ocultos. Tampoco garantiza espacio de paso (ver las pruebas descartadas en [VIVIENDAS.md](VIVIENDAS.md)).
 
-validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor acepta 607 de 630 en las 21 vistas. Los otros 23 están detrás de un objeto que taparía casi todo el mueble. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
+validar_espacio.py prueba hasta diez centros por combinación de foto y mueble, con tres configuraciones y semilla 42. El editor acepta 608 de 630 en las 21 vistas. Los otros 22 están detrás de un objeto que taparía casi todo el mueble. Mide coherencia interna. Las fotos de Pexels, como [Ventanal](https://www.pexels.com/photo/spacious-empty-room-with-large-window-39383570/), carecen de medidas de referencia. Se usa una focal aproximada de 0,62 veces el ancho y predicciones a media resolución. Los identificadores están en gallery.py.
 
 ## Pegar a la pared
 
-Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparadores y muebles de TV), wall_snap.py elige la pared más cercana al cursor en planta, coloca el respaldo paralelo a ella y separa la pieza entre 2 y 30 cm hasta que toda la base queda sobre suelo visible. Al desmarcarlo vuelven el giro manual y la guía verde. Si la pared está mal estimada, la pieza heredará ese error.
+Con **Pegar a la pared** (activado por defecto en sofás, estanterías, aparadores y muebles de TV), wall_snap.py elige la pared más cercana al cursor en planta, coloca el respaldo paralelo a ella y separa la pieza entre 2 y 30 cm hasta que toda la base queda sobre suelo visible. Al desmarcarlo vuelven el giro manual y la guía verde. La línea de cada pared se corrige antes con el borde visible del suelo (`wall_lines`), que coincide con el rodapié. Si un objeto lo tapa se usa la línea estimada con la profundidad, y la pieza heredará su error.
 
 SegFormer marca además ventanas, puertas, pantallas, chimeneas y radiadores. Si la pieza va a tapar uno (más del 6 % de su silueta, `MAX_COVERED` en composition.py), se prueba con las posiciones válidas a menos de 80 cm. Si todas lo tapan, se respeta la elegida y el editor avisa. Las galerías preparadas antes se completan al volver a ejecutar preparar_galeria.py.
 
-Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 719 de 840 peticiones aleatorias encuentran sitio. De las otras 121, 64 no tienen suelo libre suficiente, 55 chocarían con un objeto de la foto y 2 quedarían casi ocultas.
+Si el punto elegido no sirve, `Composition.prepare_near` busca el sitio válido más cercano en un radio de 80 cm. En validar_espacio.py, 719 de 840 peticiones aleatorias encuentran sitio. De las otras 121, 67 no tienen suelo libre suficiente, 53 chocarían con un objeto de la foto y una quedaría casi oculta.
 
 ## Visibilidad
 
@@ -65,14 +65,16 @@ Las fotos Palacete, Chimenea y Comedor clásico son las mejores para probarlo.
 
 | Conjunto | Colocaciones | Sin recortes | Etiquetas | Planos | Depth Pro | Precisión | Cobertura |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| NYU, desarrollo | 72 | 2,10 % | 1,13 % | 0,86 % | **0,79 %** | 96,1 % | 65,2 % |
-| NYU, reserva | 75 | 6,77 % | 4,00 % | 3,66 % | **1,68 %** | 97,4 % | 77,2 % |
-| ARKitScenes, desarrollo | 295 | 2,78 % | 2,46 % | **2,38 %** | sin calcular | 75,1 % | 21,5 % |
-| ARKitScenes, reserva | 176 | 1,12 % | 0,43 % | 0,24 % | **0,22 %** | 96,1 % | 84,2 % |
+| NYU, desarrollo | 72 | 2,10 % | 1,13 % | 0,90 % | **0,79 %** | 96,1 % | 64,8 % |
+| NYU, reserva | 75 | 6,77 % | 4,00 % | 3,67 % | **1,71 %** | 97,4 % | 76,8 % |
+| ARKitScenes, desarrollo | 295 | 2,78 % | **2,46 %** | 2,47 % | sin calcular | 71,3 % | 19,2 % |
+| ARKitScenes, reserva | 176 | 1,12 % | 0,43 % | 0,23 % | **0,22 %** | 96,2 % | 84,2 % |
 
 La precisión y la cobertura son las del mejor criterio de cada fila.
 
-Depth Pro invierte cerca y lejos en muchas fotos de ARKitScenes. Sin filtrar, su error en la reserva sería del 3,31 %. `sharp_units` descarta el mapa si la correlación de 1/z con el modelo pequeño baja de 0,7 (`MIN_AGREEMENT`, el mínimo en las fotos de desarrollo de NYU es 0,71). Pasan 15 de 33 mapas y las 21 fotos de la galería. El filtro se añadió después de ver esos fallos, así que la última fila no es una prueba independiente para Depth Pro.
+Un píxel de suelo solo tapa si está por delante del plano ajustado y del que dibuja el propio mapa (`_own_plane`). Sin esa condición, un error suave de profundidad recortaba muebles en rincones lejanos. A cambio, el error en la reserva de NYU pasa del 1,68 al 1,71 %.
+
+Depth Pro invierte cerca y lejos en muchas fotos de ARKitScenes. Sin filtrar, su error en la reserva sería del 2,50 %. `sharp_units` descarta el mapa si la correlación de 1/z con el modelo pequeño baja de 0,7 (`MIN_AGREEMENT`, el mínimo en las fotos de desarrollo de NYU es 0,71). Pasan 15 de 33 mapas y las 21 fotos de la galería. El filtro se añadió después de ver esos fallos, así que la última fila no es una prueba independiente para Depth Pro.
 
 El umbral se eligió entre cinco valores con las dos filas de desarrollo. Probamos 40 posiciones por escena con una estantería a escala 0,85, contra rawDepths de Kinect o el láser, sin profundidades inválidas ni empates de ±5 %. La profundidad del sensor se divide por la altura de cámara medida. Versiones anteriores de esta tabla la dividían por la altura estimada y mezclaban el error de escala con el de recorte, por eso sus cifras eran mayores. Los píxeles se repiten entre colocaciones.
 

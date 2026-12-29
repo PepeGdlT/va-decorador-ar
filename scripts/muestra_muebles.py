@@ -17,14 +17,14 @@ from decorador_ar.image_io import write_image  # noqa: E402
 # "igual" (parallel to the first piece), "pared" (against the nearest wall) or "centro" (looks at
 # the point 1.2 m in front of the first piece). Left and right as seen when looking at it.
 LAYOUTS = {
-    "Ventanal": (("sofa_mostaza", (.40, .66)), ("mesa_centro_redonda", 0, 1.15, "igual"),
+    "Ventanal": (("sofa_mostaza", (.47, .66)), ("mesa_centro_redonda", 0, 1.15, "igual"),
                  ("sillon_madera", 1.55, 1.25, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
     "Marfil": (("sofa_azul", (.50, .67)), ("mesa_centro", 0, 1.25, "igual"),
                ("sillon_madera", 1.55, 1.35, "centro")),
-    "Luz natural": (("sofa_gris", (.75, .75)), ("mesa_centro_redonda", 0, 1.15, "igual"),
+    "Luz natural": (("sofa_gris", (.84, .76)), ("mesa_centro_redonda", 0, 1.15, "igual"),
                     ("sillon_petroleo", 1.55, 1.2, "centro"), ("lampara_tripode", 1.35, -.10, "igual")),
     "Ático": (("sofa_cuero", (.66, .70)), ("mesa_centro_redonda", 0, 1.2, "igual"),
-              ("lampara_tripode", 1.45, -.10, "igual"), ("estanteria_blanca", -1.9, 0, "pared")),
+              ("lampara_tripode", 1.45, -.10, "igual"), ("estanteria_blanca", -2.1, 0, "pared")),
     "Roble": (("sofa_gris", (.66, .66)), ("mesa_centro", 0, 1.2, "igual"),
               ("lampara_tripode", -1.35, -.10, "igual")),
     "Galería": (("sofa_azul", (.25, .75)), ("mesa_centro", 0, 1.2, "igual")),

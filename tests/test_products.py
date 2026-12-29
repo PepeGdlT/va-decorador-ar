@@ -11,7 +11,7 @@ from decorador_ar.photo_furniture import model_size
 from decorador_ar.products import CATALOG, Mesh, load_mesh, tangent_frame
 from decorador_ar.rectification import room_planes
 from decorador_ar.textured import draw_textured, rasterize
-from decorador_ar.wall_snap import against_wall, has_back
+from decorador_ar.wall_snap import against_wall, has_back, wall_lines
 
 
 def room(height=1.25):
@@ -98,8 +98,9 @@ class ProductsTest(unittest.TestCase):
     def test_snapped_furniture_is_parallel_and_close_to_its_wall(self):
         scene = room()
         scene.masks["floor"][0][217:] = True
-        # Click near the back wall (z = 8) and near the right-hand one (x = 4).
-        for click, wall_axis, wall_at in (((240, 224), 2, 8.), ((425, 226), 0, 4.)):
+        # Click near the back wall, where the visible floor ends (row 217), and near the right-hand
+        # one (x = 4), whose edge is not visible.
+        for click, wall_axis, wall_at in (((240, 224), 2, 300 / 37), ((425, 226), 0, 4.)):
             point, angle = against_wall(scene, "sofa_mostaza", click)
             _, layer = Composition(scene).prepare("floor", "sofa_mostaza", point, angle=angle)
             rotation = cv.Rodrigues(layer.pose.rotation)[0]
@@ -123,6 +124,22 @@ class ProductsTest(unittest.TestCase):
         editor.dispatch("add", {**data, "snap": True})
         rotation = cv.Rodrigues(editor.rooms["a"].items[0][1].pose.rotation)[0]
         self.assertAlmostEqual(rotation[2, 1], 1., places=5)
+
+    def test_wall_line_follows_the_visible_floor_edge(self):
+        scene = room()
+        # The real back wall is 10 degrees off the fitted one and 0.8 camera heights closer.
+        y, x = np.indices((360, 480))
+        with np.errstate(divide="ignore"):
+            z = 300 / np.maximum(y - 180., 1e-6)
+        across = (x - 240) / 300 * z
+        real = 7.2 - np.tan(np.radians(10)) * across
+        floor = (y > 185) & (z < real) & (np.abs(across) < 4)
+        scene.masks["floor"], scene.masks["wall"] = (floor, None), (~floor, None)
+        self.assertEqual(len(wall_lines(scene)), len(scene.planes))
+        start, right, _, length = max(wall_lines(scene), key=lambda line: (line[0] + line[1] * line[3] / 2)[2])
+        for part in (.3, .5, .7):
+            point = start + part * length * right
+            self.assertAlmostEqual(point[2], 7.2 - np.tan(np.radians(10)) * point[0], delta=.15)
 
     def test_snapping_leaves_openings_in_sight(self):
         scene = room()

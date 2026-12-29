@@ -102,6 +102,10 @@ FLAT_MARGIN = .93
 MIN_AGREEMENT = .7
 
 
+# Agreement and share of the floor needed to trust the plane that the depth map draws.
+OWN_TOLERANCE, OWN_SUPPORT = .06, .5
+
+
 def structure_depth(scene):
     """Depth of the floor and of the nearest wall plane along every ray, in camera heights."""
     h, w = scene.image.shape[:2]
@@ -144,6 +148,38 @@ def sharp_units(scene, depth):
     return matched if agreement >= MIN_AGREEMENT else None
 
 
+def _own_plane(z, region, plane):
+    """Nearer of the fitted plane and the plane that the depth map itself draws in ``region``.
+
+    The inverse depth of a plane is linear in the image. Where the map and the fitted plane
+    disagree, a smooth stretch of floor must not be taken for an object standing on it.
+    """
+    y, x = np.nonzero(region & np.isfinite(z) & (z > .05))
+    if len(x) < 500:
+        return plane
+    step = max(1, len(x) // 4000)
+    y, x = y[::step], x[::step]
+    h, w = z.shape
+    design = np.column_stack((x / w, y / h, np.ones(len(x))))
+    target = 1 / z[y, x].astype(float)
+    generator, best = np.random.default_rng(0), None
+    for _ in range(200):
+        sample = generator.choice(len(x), 3, replace=False)
+        try:
+            model = np.linalg.solve(design[sample], target[sample])
+        except np.linalg.LinAlgError:
+            continue
+        inliers = np.abs(design @ model / target - 1) < OWN_TOLERANCE
+        if best is None or inliers.sum() > best.sum():
+            best = inliers
+    if best is None or best.mean() < OWN_SUPPORT:
+        return plane
+    a, b, c = np.linalg.lstsq(design[best], target[best], rcond=None)[0]
+    inverse = a * np.arange(w) / w + (b * np.arange(h) / h)[:, None] + c
+    own = np.where(inverse > 1e-3, 1 / np.maximum(inverse, 1e-3), np.inf)
+    return np.minimum(plane, own)
+
+
 def occlusion_depth(scene):
     """Match real z to furniture units. Keep structural surfaces out of the object depth buffer.
 
@@ -161,7 +197,7 @@ def occlusion_depth(scene):
     objects = ~(floor | wall)
     for plane in (floor_depth, wall_depth):
         objects &= (z < FLAT_MARGIN * plane) | (plane == 0)
-    objects |= floor & (z < STRUCTURE_MARGIN * floor_depth)
+    objects |= floor & (z < STRUCTURE_MARGIN * _own_plane(z, floor, floor_depth))
     objects |= wall & (z < STRUCTURE_MARGIN * wall_depth)
     return np.where(objects & np.isfinite(z) & (z > .05), z, 0).astype(np.float32)
 
