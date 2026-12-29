@@ -98,6 +98,8 @@ def _fit_support(scene, region, height, name):
 STRUCTURE_MARGIN = .80
 # Anything else this close to a plane is flat: a rug, a window, a television or a missed patch.
 FLAT_MARGIN = .93
+# Correlation of 1/z that a second depth map needs with the first one to be trusted.
+MIN_AGREEMENT = .7
 
 
 def structure_depth(scene):
@@ -129,6 +131,17 @@ def match_floor(scene, depth):
     if np.count_nonzero(floor) < 400:
         raise ValueError("Se ve demasiado poco suelo para ajustar la profundidad.")
     return np.float32(depth * np.median(structure_depth(scene)[0][floor] / depth[floor]))
+
+
+def sharp_units(scene, depth):
+    """Sharper depth map in the units of the scene, or None if it contradicts the first one.
+
+    Depth Pro draws finer contours, but in some phone photographs it swaps near and far.
+    """
+    matched = match_floor(scene, depth)
+    valid = np.isfinite(matched) & (matched > 0) & (scene.depth_units > 0)
+    agreement = np.corrcoef(1 / matched[valid], 1 / scene.depth_units[valid])[0, 1]
+    return matched if agreement >= MIN_AGREEMENT else None
 
 
 def occlusion_depth(scene):

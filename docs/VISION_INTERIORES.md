@@ -61,12 +61,16 @@ Con las oclusiones activas, un mueble puede apoyarse en el suelo que tapa un obj
 
 Las fotos Palacete, Chimenea y Comedor clásico son las mejores para probarlo.
 
-| Conjunto | Colocaciones | Error sin recortes | Solo etiquetas → etiquetas y planos | Precisión | Cobertura |
-|---|---:|---:|---:|---:|---:|
-| NYU, desarrollo | 72 | 2,10 % | 1,13 % → 0,89 % | 89,3 → 91,0 % | 52,4 → 63,8 % |
-| NYU, reserva | 75 | 6,77 % | 4,00 % → 3,64 % | 87,0 → 87,6 % | 48,2 → 53,9 % |
-| ARKitScenes, desarrollo | 295 | 2,78 % | 2,46 % → 2,18 % | 71,3 → 78,5 % | 19,2 → 29,5 % |
-| ARKitScenes, reserva | 176 | 1,12 % | 0,43 % → 0,40 % | 76,9 → 77,2 % | 87,5 → 91,6 % |
+| Conjunto | Colocaciones | Sin recortes | Etiquetas | Planos | Depth Pro | Precisión | Cobertura |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NYU, desarrollo | 72 | 2,10 % | 1,13 % | 0,86 % | **0,79 %** | 96,1 % | 65,2 % |
+| NYU, reserva | 75 | 6,77 % | 4,00 % | 3,66 % | **1,68 %** | 97,4 % | 77,2 % |
+| ARKitScenes, desarrollo | 295 | 2,78 % | 2,46 % | **2,38 %** | sin calcular | 75,1 % | 21,5 % |
+| ARKitScenes, reserva | 176 | 1,12 % | 0,43 % | 0,24 % | **0,22 %** | 96,1 % | 84,2 % |
+
+La precisión y la cobertura son las del mejor criterio de cada fila.
+
+Depth Pro invierte cerca y lejos en muchas fotos de ARKitScenes. Sin filtrar, su error en la reserva sería del 3,31 %. `sharp_units` descarta el mapa si la correlación de 1/z con el modelo pequeño baja de 0,7 (`MIN_AGREEMENT`, el mínimo en las fotos de desarrollo de NYU es 0,71). Pasan 15 de 33 mapas y las 21 fotos de la galería. El filtro se añadió después de ver esos fallos, así que la última fila no es una prueba independiente para Depth Pro.
 
 El umbral se eligió entre cinco valores con las dos filas de desarrollo. Probamos 40 posiciones por escena con una estantería a escala 0,85, contra rawDepths de Kinect o el láser, sin profundidades inválidas ni empates de ±5 %. La profundidad del sensor se divide por la altura de cámara medida. Versiones anteriores de esta tabla la dividían por la altura estimada y mezclaban el error de escala con el de recorte, por eso sus cifras eran mayores. Los píxeles se repiten entre colocaciones.
 

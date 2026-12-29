@@ -6,7 +6,7 @@ from .image_io import read_image
 from .notebook_workflow import Scene
 from .planes import anchors, fit_room, room_planes, vertical_direction
 from .manhattan import align_room, horizontal_axes
-from .raised_surfaces import match_floor
+from .raised_surfaces import sharp_units
 from .rectification import select_wall
 
 PHOTOS = {
@@ -99,7 +99,7 @@ def load_gallery(root):
         if sharp.exists():
             with np.load(sharp) as data:
                 detail = data["depth"].astype(np.float32)
-            scenes[title].occluder_units = match_floor(scenes[title], detail)
+            scenes[title].occluder_units = sharp_units(scenes[title], detail)
     return scenes
 
 

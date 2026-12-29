@@ -8,7 +8,7 @@ from decorador_ar.editor_web import EditorSession
 from decorador_ar.geometry import Camera, Pose
 from decorador_ar.notebook_workflow import Scene
 from decorador_ar.photo_furniture import FurnitureLayer
-from decorador_ar.raised_surfaces import match_floor, occlusion_depth, structure_depth
+from decorador_ar.raised_surfaces import match_floor, occlusion_depth, sharp_units, structure_depth
 from decorador_ar.rectification import room_planes
 from decorador_ar.render import box
 
@@ -113,6 +113,11 @@ class VisionTest(unittest.TestCase):
         np.testing.assert_allclose(sharp, scene.depth_units, rtol=1e-5)
         scene.occluder_units = np.where(screen, 2., sharp)
         self.assertTrue((occlusion_depth(scene)[screen] == 2).all())
+
+    def test_sharp_depth_that_swaps_near_and_far_is_ignored(self):
+        scene, _ = self.room_with_screen()
+        self.assertIsNotNone(sharp_units(scene, scene.depth_units * 7))
+        self.assertIsNone(sharp_units(scene, 1 / scene.depth_units))
 
     def test_flat_patch_on_the_floor_does_not_hide_furniture(self):
         scene, _ = self.room_with_screen()

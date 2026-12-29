@@ -11,7 +11,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from decorador_ar.composition import Composition
 from decorador_ar.render import draw_furniture_depth
 from decorador_ar.photo_room import load_nyu_scenes
-from decorador_ar.raised_surfaces import match_floor, occlusion_depth
+from decorador_ar.raised_surfaces import occlusion_depth, sharp_units
 from decorador_ar.image_io import write_image
 
 
@@ -62,7 +62,7 @@ def variants(scene, sharp=None):
     """Occlusion maps to compare. ``sharp`` is the raw depth of Depth Pro, if there is one."""
     maps = {"etiquetas": labelled_objects(scene), "planos": occlusion_depth(scene)}
     if sharp is not None:
-        scene.occluder_units = match_floor(scene, sharp)
+        scene.occluder_units = sharp_units(scene, sharp)  # None: keep the first map
         maps["contornos"] = occlusion_depth(scene)
         scene.occluder_units = None
     return maps
